@@ -21,6 +21,10 @@ A personal learning repository and engineering handbook for recording notes, arc
 
 - **[Building an Agentic Software Factory: End-to-End Spec-to-Production Delivery](./ai-and-agentic-dev/agentic-software-factory.md)** — Multi-agent spec-driven development with approval gates, separation of duties, a 3-attempt circuit breaker, automated STRIDE security reviews, trunk-based CI/CD, and DORA metrics.
 
+## Latest Weekly Tech News
+
+- **[2026-12-20 (Week 51)](./weekly-tech-news/2026/2026-12-20.md)** — Kubernetes v1.38, Cloudflare's \$8.6B AI CPU deal, Codex & Claude multi-agent oversight studies, and Linux "Dirty Wrap" (`CVE-2026-145930`). *(Browse all issues in [weekly-tech-news/](./weekly-tech-news/README.md))*
+
 ---
 
 ## Repository Structure

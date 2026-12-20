@@ -16,4 +16,4 @@ Use [templates/weekly-tech-news.md](../templates/weekly-tech-news.md) to start a
 
 ### 2026
 
-_No issues published yet._
+- **[2026-12-20 (Week 51)](./2026/2026-12-20.md)** — Kubernetes v1.38, Cloudflare's \$8.6B AI CPU deal, Codex & Claude multi-agent oversight studies, and Linux "Dirty Wrap" (`CVE-2026-145930`).
