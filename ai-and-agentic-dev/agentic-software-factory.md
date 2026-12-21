@@ -168,7 +168,7 @@ stateDiagram-v2
     Attempt2 --> Attempt3: Still Failing (2/3)
     Attempt3 --> Verified: Fix Passes
     Attempt3 --> CircuitTripped: Still Failing (3/3)
-    CircuitTripped --> HumanReview: Label status:blocked\nReport all 3 attempts & root cause
+    CircuitTripped --> HumanReview: Label status#58;blocked<br/>Report all 3 attempts & root cause
     HumanReview --> Attempt1: Human guidance resets counter
     Verified --> [*]
 ```
@@ -237,12 +237,13 @@ Proof was never "the agent said it works." Every layer produced deterministic, i
 
 ```mermaid
 flowchart LR
-    L1["1. Static Quality<br/>flutter analyze (0 err)<br/>dart format clean"] -->
-    L2["2. App & UI Tests<br/>flutter test<br/>320x640 layout tests"] -->
-    L3["3. Rules Emulator<br/>rules.test.mjs<br/>Blocks self-upgrade"] -->
-    L4["4. A11y Audit<br/>flutter_a11y_agent<br/>0 Crit / 0 High WCAG AA"] -->
-    L5["5. Security Gates<br/>Gitleaks full scan<br/>stride_agent.py (6/6)"] -->
+    L1["1. Static Quality<br/>flutter analyze (0 err)<br/>dart format clean"]
+    L2["2. App & UI Tests<br/>flutter test<br/>320x640 layout tests"]
+    L3["3. Rules Emulator<br/>rules.test.mjs<br/>Blocks self-upgrade"]
+    L4["4. A11y Audit<br/>flutter_a11y_agent<br/>0 Crit / 0 High WCAG AA"]
+    L5["5. Security Gates<br/>Gitleaks full scan<br/>stride_agent.py (6/6)"]
     L6["6. Safe Deploy<br/>firebase --dry-run<br/>dev-default seeds"]
+    L1 --> L2 --> L3 --> L4 --> L5 --> L6
 ```
 
 - **Static Quality:** `flutter analyze --no-pub` (0 errors, 0 warnings) and `dart format` clean.
@@ -290,10 +291,11 @@ When scaling agentic engineering from an individual workflow to a team, the bott
 
 ```mermaid
 flowchart LR
-    S1["Stage 1: Track S First<br/>Small bug fixes + CI gates<br/>Diff-scoped tests & STRIDE"] -->
-    S2["Stage 2: Codify Factory<br/>Version-control AGENTS.md<br/>Design System & ADRs in git"] -->
-    S3["Stage 3: Full Track L<br/>Parallel subagents + Gate 1/2<br/>3-Attempt Circuit Breaker"] -->
+    S1["Stage 1: Track S First<br/>Small bug fixes + CI gates<br/>Diff-scoped tests & STRIDE"]
+    S2["Stage 2: Codify Factory<br/>Version-control AGENTS.md<br/>Design System & ADRs in git"]
+    S3["Stage 3: Full Track L<br/>Parallel subagents + Gate 1/2<br/>3-Attempt Circuit Breaker"]
     S4["Stage 4: Measure Outcomes<br/>DORA (DF, LTFC, CFR, MTTR)<br/>& bug-escape calibration"]
+    S1 --> S2 --> S3 --> S4
 ```
 
 Here is how I would lead a team through adopting this model:
