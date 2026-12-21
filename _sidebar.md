@@ -7,6 +7,7 @@
 - **AI & Agentic Development**
   - [Overview](ai-and-agentic-dev/README.md)
   - [Agentic Software Factory](ai-and-agentic-dev/agentic-software-factory.md)
+  - [DORA Metrics for Agentic SDLC](ai-and-agentic-dev/dora-metrics-for-agentic-sdlc.md)
 
 - **Systems Engineering**
   - [Overview](systems-engineering/README.md)
