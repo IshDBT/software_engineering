@@ -11,4 +11,4 @@ Core software engineering principles, architecture patterns, delivery practices,
 
 ## Notes
 
-_No notes yet. Copy [templates/topic-note.md](../templates/topic-note.md) to add your first note._
+- **[Domain DORA Metrics & Performance Matrix](./dora-metrics-matrix.md)** — Visual guide to the 5 DORA metrics (Throughput vs. Instability), 4-tier benchmarks, domain-level measurement, and original research references.
