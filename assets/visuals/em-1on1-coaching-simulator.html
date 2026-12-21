@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1:1 Coaching & Task-Relevant Maturity Simulator</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --card: #f8fafc;
+      --border: #e2e8f0;
+      --fg: #0f172a;
+      --muted: #475569;
+      --primary: #2563eb;
+      --primary-fg: #ffffff;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+      --track: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 14px 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .title { font-weight: 700; font-size: 14px; }
+    .badge {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border);
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .group-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    button {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--fg);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button:hover { border-color: var(--primary); }
+    button.active {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border-color: var(--primary);
+    }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .metric-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .metric-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+    .metric-name { color: var(--muted); }
+    .metric-val { font-weight: 700; font-variant-numeric: tabular-nums; }
+    .bar-bg {
+      height: 7px;
+      border-radius: 999px;
+      background: var(--track);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease, background-color 0.25s ease;
+    }
+    .diagnosis {
+      background: var(--card);
+      border-left: 3px solid var(--primary);
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+    }
+    .diagnosis strong { display: block; margin-bottom: 2px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="title">Task-Relevant Maturity (TRM) × 1:1 Management Style</div>
+    <div id="match-badge" class="badge">Optimal Match</div>
+  </div>
+
+  <div class="controls">
+    <div>
+      <div class="group-label">1. Engineer's Task-Relevant Maturity</div>
+      <div class="btn-row" id="trm-buttons"></div>
+    </div>
+    <div>
+      <div class="group-label">2. Your 1:1 & Coaching Approach</div>
+      <div class="btn-row" id="style-buttons"></div>
+    </div>
+  </div>
+
+  <div class="metrics" id="metrics"></div>
+
+  <div class="diagnosis" id="diagnosis"></div>
+
+  <script>
+    const trmOptions = [
+      { id: 'low', label: 'Low (New to Task)' },
+      { id: 'med', label: 'Medium (Growing)' },
+      { id: 'high', label: 'High (Domain Expert)' }
+    ];
+    const styleOptions = [
+      { id: 'structured', label: 'Structured Guidance' },
+      { id: 'coaching', label: 'Coaching Questions' },
+      { id: 'delegation', label: 'Outcome Delegation' },
+      { id: 'status', label: 'Status-Check Only' }
+    ];
+
+    const outcomes = {
+      low: {
+        structured: { badge: 'Optimal Match', tone: 'var(--success)', align: 92, growth: 88, autonomy: 65, risk: 12,
+          title: 'High-Leverage Ramp-Up',
+          text: 'Clear expectations, concrete examples, and tight feedback loops build confidence fast without leaving the engineer stuck.' },
+        coaching: { badge: 'Slightly Premature', tone: 'var(--warning)', align: 68, growth: 64, autonomy: 58, risk: 35,
+          title: 'Too Open-Ended for Now',
+          text: 'Open questions help surface blockers, but without baseline context the engineer may spin in circles guessing the right pattern.' },
+        delegation: { badge: 'Abdication Risk', tone: 'var(--error)', align: 30, growth: 28, autonomy: 40, risk: 82,
+          title: 'Sink-or-Swim Failure Mode',
+          text: 'Hands-off delegation on an unfamiliar task creates anxiety, rework, and silent frustration. Pair guidance first, then loosen the reins.' },
+        status: { badge: 'Anti-Pattern', tone: 'var(--error)', align: 45, growth: 20, autonomy: 30, risk: 78,
+          title: 'Ticket-Reading 1:1',
+          text: 'Checking Jira status wastes high-leverage time and never teaches the engineer how to solve problems independently.' }
+      },
+      med: {
+        structured: { badge: 'Over-Directing', tone: 'var(--warning)', align: 75, growth: 42, autonomy: 35, risk: 58,
+          title: 'Ceiling on Ownership',
+          text: 'Telling a capable engineer every step gets the task done today but trains them to wait for permission instead of growing into Senior/Staff scope.' },
+        coaching: { badge: 'Optimal Match', tone: 'var(--success)', align: 90, growth: 94, autonomy: 86, risk: 10,
+          title: 'Compounding Skill Growth',
+          text: 'Asking probing questions ("What trade-offs did you weigh?", "What is the real bottleneck?") develops independent judgment and architectural thinking.' },
+        delegation: { badge: 'Stretch Risk', tone: 'var(--warning)', align: 64, growth: 70, autonomy: 82, risk: 40,
+          title: 'Useful Stretch If Guardrails Exist',
+          text: 'Works for deliberate stretch projects only if you agree on explicit checkpoints so risks surface before launch.' },
+        status: { badge: 'Anti-Pattern', tone: 'var(--error)', align: 48, growth: 22, autonomy: 45, risk: 74,
+          title: 'Missed Career Development',
+          text: 'Mid-level engineers leave when 1:1s become status updates and nobody helps them map the path to the next level.' }
+      },
+      high: {
+        structured: { badge: 'Micromanagement', tone: 'var(--error)', align: 55, growth: 25, autonomy: 18, risk: 88,
+          title: 'Fastest Way to Lose Senior Talent',
+          text: 'Prescribing implementation details to a domain expert signals distrust, destroys initiative, and triggers immediate attrition risk.' },
+        coaching: { badge: 'Strong Partner', tone: 'var(--primary)', align: 86, growth: 84, autonomy: 82, risk: 18,
+          title: 'Strategic Thought Partnership',
+          text: 'Great for navigating org ambiguity, executive influence, and cross-team trade-offs rather than technical execution.' },
+        delegation: { badge: 'Optimal Match', tone: 'var(--success)', align: 95, growth: 90, autonomy: 96, risk: 8,
+          title: 'Maximum Managerial Leverage',
+          text: 'Align on business objectives, constraints, and success metrics—then clear organizational blockers and let them lead.' },
+        status: { badge: 'Anti-Pattern', tone: 'var(--error)', align: 40, growth: 15, autonomy: 50, risk: 84,
+          title: 'Zero Value Added',
+          text: 'Senior engineers already publish async updates. Using 1:1 time for status checks makes them view the meeting as overhead.' }
+      }
+    };
+
+    let currentTrm = 'med';
+    let currentStyle = 'coaching';
+
+    function render() {
+      const trmEl = document.getElementById('trm-buttons');
+      const styleEl = document.getElementById('style-buttons');
+      const metricsEl = document.getElementById('metrics');
+      const diagEl = document.getElementById('diagnosis');
+      const badgeEl = document.getElementById('match-badge');
+
+      trmEl.innerHTML = trmOptions.map(o =>
+        `<button type="button" class="${o.id === currentTrm ? 'active' : ''}" data-trm="${o.id}">${o.label}</button>`
+      ).join('');
+      styleEl.innerHTML = styleOptions.map(o =>
+        `<button type="button" class="${o.id === currentStyle ? 'active' : ''}" data-style="${o.id}">${o.label}</button>`
+      ).join('');
+
+      trmEl.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { currentTrm = b.dataset.trm; render(); }));
+      styleEl.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { currentStyle = b.dataset.style; render(); }));
+
+      const res = outcomes[currentTrm][currentStyle];
+      badgeEl.textContent = res.badge;
+      badgeEl.style.color = res.tone;
+      badgeEl.style.borderColor = res.tone;
+
+      const cards = [
+        { name: 'Alignment', val: res.align, color: res.align >= 80 ? 'var(--success)' : res.align >= 60 ? 'var(--warning)' : 'var(--error)' },
+        { name: 'Growth Rate', val: res.growth, color: res.growth >= 80 ? 'var(--success)' : res.growth >= 60 ? 'var(--warning)' : 'var(--error)' },
+        { name: 'Autonomy', val: res.autonomy, color: res.autonomy >= 75 ? 'var(--primary)' : res.autonomy >= 50 ? 'var(--warning)' : 'var(--error)' },
+        { name: 'Attrition Risk', val: res.risk, color: res.risk <= 20 ? 'var(--success)' : res.risk <= 50 ? 'var(--warning)' : 'var(--error)' }
+      ];
+
+      metricsEl.innerHTML = cards.map(c => `
+        <div class="metric-card">
+          <div class="metric-top">
+            <span class="metric-name">${c.name}</span>
+            <span class="metric-val">${c.val}%</span>
+          </div>
+          <div class="bar-bg"><div class="bar-fill" style="width:${c.val}%;background:${c.color}"></div></div>
+        </div>
+      `).join('');
+
+      diagEl.style.borderLeftColor = res.tone;
+      diagEl.innerHTML = `<strong>${res.title}</strong>${res.text}`;
+    }
+
+    render();
+  </script>
+</body>
+</html>

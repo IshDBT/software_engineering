@@ -13,6 +13,7 @@ A personal learning repository and engineering handbook for recording notes, arc
 | **Systems Engineering** | Distributed systems, databases, networking, OS, cloud & SRE | [systems-engineering/](./systems-engineering/README.md) |
 | **AI & Agentic Development** | Multi-agent workflows, LLMs, context engineering, MCP, evals | [ai-and-agentic-dev/](./ai-and-agentic-dev/README.md) |
 | **Software Engineering** | Architecture, design patterns, testing, CI/CD, security, DevEx | [software-engineering/](./software-engineering/README.md) |
+| **Leadership & Teams** | Engineering management, Agile delivery, coaching, org design | [leadership-and-teams/](./leadership-and-teams/README.md) |
 | **Weekly Tech News** | Curated weekly roundups of notable news, releases & papers | [weekly-tech-news/](./weekly-tech-news/README.md) |
 | **Resources** | Books, foundational papers, talks, blogs & tools | [resources/](./resources/README.md) |
 | **Templates** | Ready-to-use templates for notes, deep dives & weekly news | [templates/](./templates/) |
@@ -40,6 +41,9 @@ A personal learning repository and engineering handbook for recording notes, arc
 │   └── agentic-software-factory.md
 ├── software-engineering/      # Architecture, testing, CI/CD, security, DevEx
 │   └── README.md
+├── leadership-and-teams/      # Engineering management, Agile, coaching, org design
+│   ├── README.md
+│   └── one-on-ones-coaching-career-growth.md
 ├── weekly-tech-news/          # Chronological weekly tech digests by year
 │   ├── README.md
 │   └── 2026/

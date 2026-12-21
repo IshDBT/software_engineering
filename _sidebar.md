@@ -12,6 +12,10 @@
 - **Systems Engineering**
   - [Overview](systems-engineering/README.md)
 
+- **Leadership & Teams**
+  - [Overview](leadership-and-teams/README.md)
+  - [1:1s, Coaching & Career Growth](leadership-and-teams/one-on-ones-coaching-career-growth.md)
+
 - **Weekly Tech News**
   - [All Issues](weekly-tech-news/README.md)
   - [2026-12-20 (Week 51)](weekly-tech-news/2026/2026-12-20.md)

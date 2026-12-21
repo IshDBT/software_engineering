@@ -2,7 +2,7 @@
 title: "Deep Dive / Playbook Title"
 date: YYYY-MM-DD
 updated: YYYY-MM-DD
-category: systems-engineering | ai-and-agentic-dev | software-engineering
+category: systems-engineering | ai-and-agentic-dev | software-engineering | leadership-and-teams
 tags: [architecture, playbook]
 status: growing # seed | growing | evergreen
 ---
