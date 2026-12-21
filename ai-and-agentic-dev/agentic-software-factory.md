@@ -1,4 +1,15 @@
+---
+title: "Building an Agentic Software Factory: End-to-End Spec-to-Production Delivery"
+date: 2026-12-21
+updated: 2026-12-21
+category: ai-and-agentic-dev
+tags: [agentic-sdlc, software-factory, multi-agent, governance, ci-cd, dora-metrics, stride]
+status: evergreen
+---
+
 # Building an Agentic Software Factory: End-to-End Spec-to-Production Delivery
+
+> **TL;DR:** An **Agentic Software Factory** turns ad-hoc AI coding into a repeatable, spec-to-production delivery system using **version-controlled contracts** (`AGENTS.md` + executable SDLC skills), **Separation of Duties** across specialized subagents, **two mandatory human Approval Gates**, a **3-Attempt Circuit Breaker**, and **deterministic CI/CD + DORA proof**.
 
 > **Project:** **TogCraft** (Cross-platform Flutter + Firebase photography app & Web Admin Portal)  
 > **Stack:** Flutter / Dart 3, Riverpod, Firebase (Auth, Firestore, Storage, Hosting), GitHub Actions  
@@ -9,6 +20,18 @@
 ## 1. Philosophy: Treating AI Agents Like a Disciplined Engineering Org
 
 Most ad-hoc AI coding fails at scale for three predictable reasons: **vague prompts**, **unbounded autonomy**, and **self-grading**.
+
+**ELI12 Analogy — The Custom House Construction Site:**  
+Imagine hiring one person to design your house, build the walls, install the security locks, *and* sign off on their own safety inspection—you'd end up with unlocked doors and crooked rooms. Instead, a real construction site makes the **owner sign the blueprints first (Gate 1)**, puts a **separate locksmith on the doors (Separation of Duties)**, brings in **independent city inspectors (QA, Accessibility, DoD)**, and hits an **emergency stop if a repair fails 3 times (Circuit Breaker)**.
+
+| Construction Site Story | Real Factory Component | What It Actually Enforces |
+| :--- | :--- | :--- |
+| Building Codes & Safety Manual | **`AGENTS.md` & `SKILL.md`** | Non-negotiable architecture, design system, security, and 7-phase SDLC contracts in git |
+| Owner Signs Blueprints First | **Approval Gate 1 (Spec & DoD)** | Locks requirements, out-of-scope boundaries, and security invariants *before* coding |
+| Builder ≠ Locksmith | **`flutter-developer` ≠ `firestore-rules-author`** | App coder is strictly forbidden from editing `firestore.rules` |
+| Independent City Inspectors | **`qa-engineer`, `flutter_a11y_agent`, `dod-reviewer`** | Diff-scoped, read-only / test-only verification; no agent grades its own work |
+| Emergency Stop Button | **3-Attempt Circuit Breaker** | Stops runaway fix loops at 3 tries, labels `status:blocked`, and escalates to Human |
+| Final Walkthrough for Keys | **Approval Gate 2 + Trunk CI/CD** | Human approves DoD report & dry-run before squash-merge → `dev` → `prod` + DORA |
 
 To solve this, I designed and built an **Agentic Software Factory** directly inside the repository. Instead of asking a single general-purpose AI prompt to "build a feature," the factory encodes engineering standards, security guardrails, and the delivery lifecycle into version-controlled contracts:
 
@@ -21,6 +44,16 @@ To solve this, I designed and built an **Agentic Software Factory** directly ins
 ---
 
 ## 2. End-to-End Factory Architecture (Prompt to Production)
+
+### Interactive Simulator: Watch the Factory Execute Live
+
+Toggle between **Track L (Full 7-Phase)** and **Track S (≤ 3 files)**, or inject defects and trip the **3-Attempt Circuit Breaker** to see how every gate and subagent responds:
+
+<iframe src="assets/visuals/agentic-factory-simulator.html" class="interactive-frame" height="410" title="Agentic Software Factory Interactive Lifecycle Simulator" loading="lazy"></iframe>
+
+> *Tip: Viewing on GitHub.com? Open the [interactive Learning Hub site](https://ishdbt.github.io/software_engineering/#/ai-and-agentic-dev/agentic-software-factory) to run the live factory simulator above.*
+
+### Complete Workflow Diagram (Track S & Track L)
 
 The factory begins by sizing the work into **Track S** (Fast Track for `<= 3` files, bug fixes, or UI polish with no schema/architecture changes) or **Track L** (Full 7-Phase Lifecycle for new features, schema/rules changes, or multi-screen work).
 
@@ -158,15 +191,60 @@ To make this concrete, here is how a complex, full-stack feature moved through t
 - **Explicit Out of Scope:** Payment gateway webhooks (Stripe/RevenueCat) deferred to a future iteration so scope stayed tight.
 - **Test-Ready Acceptance Criteria (Given/When/Then)** and a **15-item Definition of Done** covering architecture, `320×640` overflow tests, WCAG AA accessibility, `test/firebase/rules.test.mjs`, STRIDE 6/6, and a new Architecture Decision Record (`docs/adr/0004-admin-portal-feature-gating-and-pricing.md`).
 
-### 2. How I Steered the Agent
+### 2. How I Steered the Agent (Execution Sequence for Epic #39 / PR #44)
+
+```mermaid
+sequenceDiagram
+    actor Human as Human Architect
+    participant Orch as Orchestrator
+    participant Des as feature-designer
+    participant Dev as flutter-developer
+    participant Sec as firestore-rules-author
+    participant Ver as qa-engineer + a11y (flash)
+    participant DoD as dod-reviewer (read-only)
+
+    Human->>Orch: Feature request (Admin Portal + Feature Gating)
+    Orch->>Human: Gate 1: Present docs/specs/admin-feature-gating.md
+    Human-->>Orch: Steer FR-4 (block client self-upgrade to max) & Approve Gate 1
+    Orch->>Des: Phase 3: Produce widget tree, Riverpod & schema design
+    Des-->>Orch: docs/specs/admin-feature-gating-design.md
+
+    par Phase 4: Parallel Implementation (Separation of Duties)
+        Orch->>Dev: Build entitlements/, /admin, seeds, tests & ADR-0004
+    and
+        Orch->>Sec: Author field-level immutability in firestore.rules
+    end
+    Dev-->>Orch: App + tests ready
+    Sec-->>Orch: firestore.rules ready
+
+    Orch->>Ver: Phase 5: Parallel diff-scoped QA + WCAG AA A11y on PR #44
+    Ver-->>Orch: Regression tests + A11y report
+    Orch->>DoD: Phase 6: Independent 15-item DoD + 6/6 STRIDE audit
+    DoD-->>Orch: DOD_PASSED (0 open type:bug tickets)
+    Orch->>Human: Gate 2: DoD Sign-Off Report + dry-run deploy output
+    Human-->>Orch: Approve squash-merge of PR #44
+```
+
 1. **Gate 1 Steering:** During spec review, I caught and enforced the critical security invariant on `users/{uid}`: the existing rule allowed `write: if isOwner(userId)`, which would have let any client self-upgrade to `max`. Adding explicit field-level immutability rules into `FR-4` before coding prevented a P0 Elevation of Privilege vulnerability.
 2. **Design Before Code (Phase 3):** `feature-designer` produced `docs/specs/admin-feature-gating-design.md` mapping every widget state (loading, empty, offline, error, populated), reusing shared primitives (`AppBottomSheet`, `AppFilterChipStrip`, `AppActionCard`), and defining the exact Riverpod provider graph.
 3. **Parallel Specialist Execution (Phase 4):** `firestore-rules-author` authored `firestore.rules` in parallel while `flutter-developer` built `lib/features/entitlements/`, `hosting/public/admin/`, idempotent seed scripts (`scripts/seed_features_and_pricing.mjs`, `scripts/set_admin_claim.mjs`), tests, and `ADR-0004`.
 4. **Parallel Verification & Bug-Fix Loop (Phases 5–6):** `qa-engineer` and `flutter_a11y_agent` ran in parallel against the PR diff, followed by `dod-reviewer` auditing every DoD checkbox and all 6 STRIDE categories. Any findings were logged as `type:bug` issues linked to Epic `#39`, fixed on `feat/admin-feature-gating`, and re-verified until `DOD_PASSED` with 0 open bugs.
 5. **Gate 2 Steering:** I reviewed the final DoD Sign-Off Report and dry-run deploy output before approving the squash-merge of PR `#44`.
 
-### 3. How I Proved the Result (Multi-Layer Verification)
-Proof was never "the agent said it works." Every layer produced deterministic, inspectable artifacts:
+### 3. How I Proved the Result (6-Layer Deterministic Verification Funnel)
+
+Proof was never "the agent said it works." Every layer produced deterministic, inspectable artifacts before Gate 2:
+
+```mermaid
+flowchart LR
+    L1["1. Static Quality<br/>flutter analyze (0 err)<br/>dart format clean"] -->
+    L2["2. App & UI Tests<br/>flutter test<br/>320x640 layout tests"] -->
+    L3["3. Rules Emulator<br/>rules.test.mjs<br/>Blocks self-upgrade"] -->
+    L4["4. A11y Audit<br/>flutter_a11y_agent<br/>0 Crit / 0 High WCAG AA"] -->
+    L5["5. Security Gates<br/>Gitleaks full scan<br/>stride_agent.py (6/6)"] -->
+    L6["6. Safe Deploy<br/>firebase --dry-run<br/>dev-default seeds"]
+```
+
 - **Static Quality:** `flutter analyze --no-pub` (0 errors, 0 warnings) and `dart format` clean.
 - **Automated App Tests:** `flutter test --no-pub` covering entitlement evaluation logic, offline fallback behavior, and `320×640` narrow-screen widget layout tests.
 - **Security Rules Emulator Suite:** `test/firebase/rules.test.mjs` running against the real Firebase Emulator proving that non-admin users are **denied** when attempting to self-elevate `subscriptionTier` or write `app_features`/`pricing_plans`, while admins and legitimate owner profile edits succeed.
@@ -206,7 +284,19 @@ flowchart LR
 
 ## 7. Leading a Team Through This Way of Working
 
-When scaling agentic engineering from an individual workflow to a team, the bottleneck is rarely model capability—it is **engineering discipline, shared conventions, and trust**. Here is how I would lead a team through adopting this model:
+When scaling agentic engineering from an individual workflow to a team, the bottleneck is rarely model capability—it is **engineering discipline, shared conventions, and trust**.
+
+### Incremental Team Adoption Path
+
+```mermaid
+flowchart LR
+    S1["Stage 1: Track S First<br/>Small bug fixes + CI gates<br/>Diff-scoped tests & STRIDE"] -->
+    S2["Stage 2: Codify Factory<br/>Version-control AGENTS.md<br/>Design System & ADRs in git"] -->
+    S3["Stage 3: Full Track L<br/>Parallel subagents + Gate 1/2<br/>3-Attempt Circuit Breaker"] -->
+    S4["Stage 4: Measure Outcomes<br/>DORA (DF, LTFC, CFR, MTTR)<br/>& bug-escape calibration"]
+```
+
+Here is how I would lead a team through adopting this model:
 
 1. **Shift the Engineer's Role from "Typist" to "Spec Author, Architect & Verifier":**
    - Code generation is cheap; **clarity of intent and proof of correctness** are expensive. Train engineers to invest deeply in Phase 1 (crisp specs, explicit out-of-scope boundaries, security invariants, and measurable Given/When/Then ACs) because spec quality is the single biggest multiplier on agent output.
@@ -218,3 +308,34 @@ When scaling agentic engineering from an individual workflow to a team, the bott
    - Prompts are guidance; **CI/CD, emulator suites, branch protection, and GitHub Environment approvals are enforcement**. A team can move at agentic speed *safely* only when the pipeline mechanically blocks unverified code, leaked secrets, or unapproved production deploys.
 5. **Measure Outcomes With DORA, Not Lines of Code Generated:**
    - AI makes it trivially easy to inflate PR volume while quietly degrading Change Failure Rate. Ground the team in DORA metrics (Lead Time, Deployment Frequency, CFR, MTTR) and bug-escape rates so speed never comes at the expense of reliability or maintainability.
+
+---
+
+## Quick Intuition Check
+
+> **Scenario:** You ask `flutter-developer` to add a new `isBetaTester` flag to `users/{uid}` and update the Firestore rules so only admins can change it. Why does the factory **block** `flutter-developer` from touching `firestore.rules` and hand that file to `firestore-rules-author` instead?
+
+<details>
+<summary>Reveal Answer</summary>
+
+**Separation of Duties prevents self-grading and silent privilege escalation.** A coding agent optimizing to "make the feature work quickly" is incentivized to loosen security rules (e.g., leaving `write: if isOwner(userId)` open so its client code succeeds). Isolating `firestore.rules` in a dedicated security agent—verified by `test/firebase/rules.test.mjs` and an independent read-only `dod-reviewer`—ensures access control is authored adversarially rather than as a shortcut.
+
+</details>
+
+---
+
+## Key Takeaways
+
+1. **Specs and guardrails beat bigger prompts:** Locking requirements at **Gate 1** and encoding rules in `AGENTS.md` prevents expensive downstream rework.
+2. **Isolation scales quality and cuts token waste:** Pairing `inherit` specialists with diff-scoped `flash` verifiers keeps context sharp and prevents self-grading.
+3. **Infrastructure enforces what prompts suggest:** Deterministic CI checks, Firebase Rules emulators, the **3-Attempt Circuit Breaker**, and **DORA metrics** keep agentic velocity safe all the way to production.
+
+---
+
+## References
+
+- **Multi-Agent Architecture Patterns:** [Building effective agents](https://www.anthropic.com/research/building-effective-agents) — Anthropic (Dec 2024) — Canonical breakdown of routing, parallelization, orchestrator-workers, and evaluator-optimizer loops.
+- **DORA & AI Delivery Governance:** [DORA AI Capabilities Model Report](https://dora.dev/ai/capabilities-model/report/) & [State of AI-assisted Software Development 2025](https://dora.dev/dora-report-2025/) — DORA / Google Cloud (2025).
+- **Threat Modeling (STRIDE):** [Microsoft Threat Modeling Tool Threats (SDL)](https://learn.microsoft.com/en-us/azure/security/develop/threat-modeling-tool-threats) — Microsoft Security Development Lifecycle.
+- **Trunk-Based Delivery:** [Patterns for Managing Source Code Branches](https://martinfowler.com/articles/branching-patterns.html) — Martin Fowler (2020) & Nicole Forsgren, Jez Humble, Gene Kim (2018), *Accelerate*.
+- **Related Note:** [Applying DORA Metrics to an Agentic Software Factory](./dora-metrics-for-agentic-sdlc.md)

@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agentic Software Factory — Interactive Lifecycle Simulator</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --card: #f8fafc;
+      --card-inner: #ffffff;
+      --border: #e2e8f0;
+      --fg: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --primary-fg: #ffffff;
+      --success: #16a34a;
+      --success-soft: #f0fdf4;
+      --warning: #d97706;
+      --warning-soft: #fffbeb;
+      --error: #dc2626;
+      --error-soft: #fef2f2;
+      --purple: #7c3aed;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 12px 14px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      color: var(--fg);
+      background: var(--bg);
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    button {
+      font: inherit;
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card-inner);
+      color: var(--fg);
+      cursor: pointer;
+      transition: opacity 0.15s, background 0.15s, border-color 0.15s;
+    }
+    button:hover { opacity: 0.88; }
+    button.active, button.primary {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+    button.warn-btn {
+      border-color: #fcd34d;
+      background: var(--warning-soft);
+      color: #92400e;
+      font-weight: 500;
+    }
+    button.err-btn {
+      border-color: #fca5a5;
+      background: var(--error-soft);
+      color: #991b1b;
+      font-weight: 500;
+    }
+    .stage-wrap { width: 100%; overflow-x: auto; margin-bottom: 10px; }
+    svg { width: 100%; min-width: 560px; height: auto; display: block; user-select: none; }
+    .node-box { transition: fill 0.2s, stroke 0.2s, stroke-width 0.2s, opacity 0.25s; }
+    .dimmed { opacity: 0.28; }
+    .telemetry {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 9px;
+    }
+    @media (max-width: 580px) {
+      .telemetry { grid-template-columns: repeat(2, 1fr); }
+    }
+    .stat {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 8px;
+    }
+    .stat-label {
+      font-size: 10.5px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .stat-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      margin-top: 2px;
+      color: var(--fg);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .caption {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      padding: 2px 2px 0;
+      min-height: 20px;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--primary);
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div class="btn-group" role="group" aria-label="Track selection">
+      <button id="btn-track-l" class="active">🏗️ Track L (7-Phase)</button>
+      <button id="btn-track-s">⚡ Track S (≤ 3 files)</button>
+    </div>
+    <div class="btn-group" role="group" aria-label="Run scenarios">
+      <button id="btn-clean" class="primary">▶ Run Clean</button>
+      <button id="btn-defect" class="warn-btn">🐛 Inject Defect</button>
+      <button id="btn-trip" class="err-btn">🚨 Trip 3-Try Breaker</button>
+    </div>
+  </div>
+
+  <div class="stage-wrap">
+    <svg viewBox="0 0 660 226" aria-label="Agentic Software Factory interactive pipeline">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#94a3b8" />
+        </marker>
+        <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#2563eb" />
+        </marker>
+      </defs>
+
+      <!-- Track L Banner -->
+      <text x="10" y="14" font-size="11" font-weight="700" fill="#0f172a">BUILD &amp; SPEC (Phases 1–4)</text>
+      <text id="mode-badge" x="650" y="14" text-anchor="end" font-size="11" font-weight="600" fill="#2563eb">Mode: Track L — Full 7-Phase Lifecycle</text>
+
+      <!-- Connectors Top Row -->
+      <line x1="138" y1="54" x2="162" y2="54" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr)" />
+      <line x1="258" y1="54" x2="282" y2="54" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr)" />
+      <line x1="422" y1="54" x2="446" y2="54" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr)" />
+
+      <!-- Connector Top Row to Bottom Row (Ph4 -> Ph5) -->
+      <path d="M 550 88 L 550 104 L 84 104 L 84 128" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arr)" />
+      <text x="318" y="100" text-anchor="middle" font-size="10" fill="#64748b">Single PR to main (Closes sub-tickets + 6/6 STRIDE pre-check)</text>
+
+      <!-- Connectors Bottom Row -->
+      <line x1="158" y1="168" x2="182" y2="168" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr)" />
+      <line x1="336" y1="168" x2="360" y2="168" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr)" />
+      <line x1="464" y1="168" x2="488" y2="168" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arr)" />
+
+      <!-- Retry Loop Arrow under Ph6 -->
+      <path id="retry-arc" d="M 296 204 C 296 220, 222 220, 222 204" fill="none" stroke="#d97706" stroke-width="1.4" stroke-dasharray="3 2" opacity="0.45" marker-end="url(#arr)" />
+      <text id="retry-label" x="259" y="222" text-anchor="middle" font-size="9.5" fill="#92400e">Bug-Fix Loop (Circuit Breaker ≤ 3)</text>
+
+      <!-- Track S Shortcut Arc (hidden in Track L) -->
+      <path id="track-s-arc" d="M 138 54 C 280 54, 385 78, 412 132" fill="none" stroke="#2563eb" stroke-width="2" stroke-dasharray="5 3" opacity="0" marker-end="url(#arr-blue)" />
+
+      <!-- NODE 1: Phase 1 Research & Spec (or Track S Fast Fix) -->
+      <g id="n-p1" transform="translate(10, 22)">
+        <rect class="node-box" width="128" height="64" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" />
+        <text id="n-p1-t1" x="64" y="20" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">Ph 1: Research</text>
+        <text id="n-p1-t2" x="64" y="36" text-anchor="middle" font-size="10" fill="#475569">Spec + ACs + DoD</text>
+        <text id="n-p1-t3" x="64" y="53" text-anchor="middle" font-size="9.5" fill="#2563eb">research (flash)</text>
+      </g>
+
+      <!-- NODE 2: Gate 1 -->
+      <g id="n-g1" transform="translate(164, 22)">
+        <rect class="node-box" width="94" height="64" rx="8" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5" />
+        <text x="47" y="22" text-anchor="middle" font-size="11" font-weight="700" fill="#92400e">🛑 GATE 1</text>
+        <text x="47" y="38" text-anchor="middle" font-size="10" fill="#78350f">Human Approves</text>
+        <text x="47" y="53" text-anchor="middle" font-size="9.5" fill="#b45309">Spec &amp; DoD</text>
+      </g>
+
+      <!-- NODE 3: Phase 2 & 3 Issues + Design -->
+      <g id="n-p23" transform="translate(284, 22)">
+        <rect class="node-box" width="138" height="64" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" />
+        <text x="69" y="20" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">Ph 2–3: Issues &amp; Design</text>
+        <text x="69" y="36" text-anchor="middle" font-size="10" fill="#475569">Epic + Design Doc</text>
+        <text x="69" y="53" text-anchor="middle" font-size="9.5" fill="#7c3aed">feature-designer (inherit)</text>
+      </g>
+
+      <!-- NODE 4: Phase 4 Parallel Implementation -->
+      <g id="n-p4" transform="translate(448, 18)">
+        <rect class="node-box" width="202" height="70" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" />
+        <text x="101" y="15" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">Ph 4: Parallel Build (Separation)</text>
+        <rect x="6" y="22" width="93" height="40" rx="5" fill="#ffffff" stroke="#93c5fd" stroke-width="1.2" />
+        <text x="52" y="38" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1e40af">flutter-developer</text>
+        <text x="52" y="52" text-anchor="middle" font-size="9" fill="#64748b">App + Tests only</text>
+        <rect x="103" y="22" width="93" height="40" rx="5" fill="#ffffff" stroke="#c4b5fd" stroke-width="1.2" />
+        <text x="149" y="38" text-anchor="middle" font-size="9.5" font-weight="600" fill="#5b21b6">rules-author</text>
+        <text x="149" y="52" text-anchor="middle" font-size="9" fill="#64748b">firestore.rules</text>
+      </g>
+
+      <!-- Bottom Row Banner -->
+      <text x="10" y="122" font-size="11" font-weight="700" fill="#0f172a">VERIFY, AUDIT &amp; SHIP (Phases 5–7 + CI/CD)</text>
+
+      <!-- NODE 5: Phase 5 Parallel Diff-Scoped Verification -->
+      <g id="n-p5" transform="translate(10, 132)">
+        <rect class="node-box" width="148" height="72" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" />
+        <text x="74" y="15" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">Ph 5: Parallel Verify</text>
+        <rect x="6" y="22" width="66" height="42" rx="5" fill="#ffffff" stroke="#86efac" stroke-width="1.2" />
+        <text x="39" y="38" text-anchor="middle" font-size="9.5" font-weight="600" fill="#166534">qa-eng</text>
+        <text x="39" y="52" text-anchor="middle" font-size="8.5" fill="#64748b">320×640</text>
+        <rect x="76" y="22" width="66" height="42" rx="5" fill="#ffffff" stroke="#86efac" stroke-width="1.2" />
+        <text x="109" y="38" text-anchor="middle" font-size="9.5" font-weight="600" fill="#166534">a11y</text>
+        <text x="109" y="52" text-anchor="middle" font-size="8.5" fill="#64748b">WCAG AA</text>
+      </g>
+
+      <!-- NODE 6: Phase 6 Independent DoD & STRIDE -->
+      <g id="n-p6" transform="translate(184, 132)">
+        <rect class="node-box" width="152" height="72" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" />
+        <text x="76" y="20" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">Ph 6: DoD &amp; STRIDE</text>
+        <text x="76" y="37" text-anchor="middle" font-size="10" fill="#475569">dod-reviewer (read-only)</text>
+        <rect id="cb-pill" x="30" y="45" width="92" height="19" rx="9" fill="#f0fdf4" stroke="#86efac" stroke-width="1" />
+        <text id="cb-pill-txt" x="76" y="58" text-anchor="middle" font-size="9.5" font-weight="700" fill="#166534">Breaker: 0 / 3</text>
+      </g>
+
+      <!-- NODE 7: Gate 2 -->
+      <g id="n-g2" transform="translate(362, 132)">
+        <rect class="node-box" width="102" height="72" rx="8" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5" />
+        <text x="51" y="24" text-anchor="middle" font-size="11" font-weight="700" fill="#92400e">🛑 GATE 2</text>
+        <text x="51" y="41" text-anchor="middle" font-size="10" fill="#78350f">Human Release</text>
+        <text x="51" y="57" text-anchor="middle" font-size="9.5" fill="#b45309">DoD + Deploy Plan</text>
+      </g>
+
+      <!-- NODE 8: Phase 7 -> dev -> prod + DORA -->
+      <g id="n-p7" transform="translate(490, 132)">
+        <rect class="node-box" width="160" height="72" rx="8" fill="#f0fdf4" stroke="#86efac" stroke-width="1.4" />
+        <text x="80" y="20" text-anchor="middle" font-size="11" font-weight="700" fill="#166534">Ph 7: Merge → Prod</text>
+        <text x="80" y="37" text-anchor="middle" font-size="10" fill="#15803d">dev → Tag vX.Y.Z → prod</text>
+        <text x="80" y="55" text-anchor="middle" font-size="9.5" fill="#0f766e">+ GitHub Release &amp; DORA</text>
+      </g>
+
+      <!-- Animated Token Layer -->
+      <g id="token-layer"></g>
+    </svg>
+  </div>
+
+  <div class="telemetry">
+    <div class="stat"><div class="stat-label">Active Phase</div><div id="t-phase" class="stat-val">Ready</div></div>
+    <div class="stat"><div class="stat-label">Active Agent(s)</div><div id="t-agent" class="stat-val">Orchestrator</div></div>
+    <div class="stat"><div class="stat-label">Model Tier</div><div id="t-tier" class="stat-val">inherit / flash</div></div>
+    <div class="stat"><div class="stat-label">Circuit Breaker</div><div id="t-cb" class="stat-val" style="color:#16a34a">0 / 3 (Closed)</div></div>
+  </div>
+
+  <div class="caption">
+    <span id="dot" class="dot"></span>
+    <span id="caption">Click "Run Clean", "Inject Defect", or "Trip 3-Try Breaker" to watch the factory execute step by step.</span>
+  </div>
+
+  <script>
+    let track = 'L';
+    let timer = null;
+    let running = false;
+
+    const nodes = ['n-p1', 'n-g1', 'n-p23', 'n-p4', 'n-p5', 'n-p6', 'n-g2', 'n-p7'];
+    const tokenLayer = document.getElementById('token-layer');
+
+    function setNote(msg, kind) {
+      document.getElementById('caption').textContent = msg;
+      const dot = document.getElementById('dot');
+      dot.style.background = kind === 'err' ? '#dc2626' : kind === 'warn' ? '#d97706' : kind === 'ok' ? '#16a34a' : '#2563eb';
+    }
+
+    function setTelemetry(phase, agent, tier, cbText, cbColor) {
+      document.getElementById('t-phase').textContent = phase;
+      document.getElementById('t-agent').textContent = agent;
+      document.getElementById('t-tier').textContent = tier;
+      const cb = document.getElementById('t-cb');
+      cb.textContent = cbText;
+      cb.style.color = cbColor || '#16a34a';
+    }
+
+    function setBreakerPill(attempts, tripped) {
+      const pill = document.getElementById('cb-pill');
+      const txt = document.getElementById('cb-pill-txt');
+      if (tripped) {
+        pill.setAttribute('fill', '#fef2f2');
+        pill.setAttribute('stroke', '#dc2626');
+        txt.setAttribute('fill', '#dc2626');
+        txt.textContent = '⚠️ TRIPPED (3/3)';
+      } else if (attempts > 0) {
+        pill.setAttribute('fill', '#fffbeb');
+        pill.setAttribute('stroke', '#d97706');
+        txt.setAttribute('fill', '#b45309');
+        txt.textContent = 'Retry: ' + attempts + ' / 3';
+      } else {
+        pill.setAttribute('fill', '#f0fdf4');
+        pill.setAttribute('stroke', '#86efac');
+        txt.setAttribute('fill', '#166534');
+        txt.textContent = 'Breaker: 0 / 3';
+      }
+    }
+
+    function clearHighlights() {
+      nodes.forEach(id => {
+        const g = document.getElementById(id);
+        const rect = g.querySelector('.node-box');
+        rect.setAttribute('stroke-width', (id === 'n-g1' || id === 'n-g2') ? '1.5' : '1.4');
+        if (id === 'n-g1' || id === 'n-g2') {
+          rect.setAttribute('stroke', '#f59e0b');
+          rect.setAttribute('fill', '#fffbeb');
+        } else if (id === 'n-p7') {
+          rect.setAttribute('stroke', '#86efac');
+          rect.setAttribute('fill', '#f0fdf4');
+        } else {
+          rect.setAttribute('stroke', '#cbd5e1');
+          rect.setAttribute('fill', '#f8fafc');
+        }
+      });
+    }
+
+    function highlightNode(id, color, bg) {
+      clearHighlights();
+      const rect = document.getElementById(id).querySelector('.node-box');
+      rect.setAttribute('stroke', color);
+      rect.setAttribute('stroke-width', '2.5');
+      if (bg) rect.setAttribute('fill', bg);
+    }
+
+    function showTokens(coords) {
+      tokenLayer.innerHTML = '';
+      coords.forEach(pt => {
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        g.setAttribute('transform', 'translate(' + pt.x + ',' + pt.y + ')');
+        const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        c.setAttribute('r', '11');
+        c.setAttribute('fill', pt.bg || '#eff6ff');
+        c.setAttribute('stroke', pt.stroke || '#2563eb');
+        c.setAttribute('stroke-width', '2');
+        const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        t.setAttribute('text-anchor', 'middle');
+        t.setAttribute('dy', '4');
+        t.setAttribute('font-size', '11');
+        t.textContent = pt.icon || '⚡';
+        g.appendChild(c);
+        g.appendChild(t);
+        tokenLayer.appendChild(g);
+      });
+    }
+
+    function applyTrackVisuals() {
+      const isS = track === 'S';
+      document.getElementById('btn-track-l').classList.toggle('active', !isS);
+      document.getElementById('btn-track-s').classList.toggle('active', isS);
+      document.getElementById('mode-badge').textContent = isS
+        ? 'Mode: Track S — Fast Track (≤ 3 files, no schema/arch change)'
+        : 'Mode: Track L — Full 7-Phase Lifecycle';
+      document.getElementById('track-s-arc').setAttribute('opacity', isS ? '0.9' : '0');
+
+      document.getElementById('n-p1-t1').textContent = isS ? 'Track S: Fast Fix' : 'Ph 1: Research';
+      document.getElementById('n-p1-t2').textContent = isS ? '1 Issue + fix/slug' : 'Spec + ACs + DoD';
+      document.getElementById('n-p1-t3').textContent = isS ? 'Test + A11y + STRIDE' : 'research (flash)';
+
+      ['n-g1', 'n-p23', 'n-p4', 'n-p5', 'n-p6'].forEach(id => {
+        document.getElementById(id).classList.toggle('dimmed', isS);
+      });
+    }
+
+    function stopRun() {
+      if (timer) clearTimeout(timer);
+      timer = null;
+      running = false;
+    }
+
+    function buildSteps(scenario) {
+      if (track === 'S') {
+        const base = [
+          { node: 'n-p1', color: '#2563eb', bg: '#eff6ff', tokens: [{x:74, y:22, icon:'⚡'}], phase: 'Track S: Implement', agent: 'flutter-dev + a11y', tier: 'inherit + flash', cb: '0 / 3 (Closed)', cbC: '#16a34a', att: 0, msg: 'Track S (≤ 3 files): Created 1 GitHub Issue, branch fix/slug, regression test & diff-scoped A11y.', kind: 'info' }
+        ];
+        if (scenario === 'defect') {
+          base.push(
+            { node: 'n-p1', color: '#d97706', bg: '#fffbeb', tokens: [{x:74, y:22, icon:'🐛', stroke:'#d97706', bg:'#fffbeb'}], phase: 'Track S: Fix Loop', agent: 'flutter-developer', tier: 'inherit', cb: '1 / 3 (Retrying)', cbC: '#d97706', att: 1, msg: '🐛 Regression test caught an edge-case bug! Fixed and re-verified on Attempt 1/3.', kind: 'warn' }
+          );
+        } else if (scenario === 'trip') {
+          base.push(
+            { node: 'n-p1', color: '#d97706', bg: '#fffbeb', tokens: [{x:74, y:22, icon:'🐛', stroke:'#d97706', bg:'#fffbeb'}], phase: 'Track S: Retry 2/3', agent: 'flutter-developer', tier: 'inherit', cb: '2 / 3 (Retrying)', cbC: '#d97706', att: 2, msg: '🐛 Attempt 2/3 still failing CI STRIDE/test check — retrying with updated fix...', kind: 'warn' },
+            { node: 'n-p1', color: '#dc2626', bg: '#fef2f2', tokens: [{x:74, y:22, icon:'🚨', stroke:'#dc2626', bg:'#fef2f2'}], phase: 'STOPPED (Blocked)', agent: 'Human Escalation', tier: 'Circuit Tripped', cb: '3 / 3 TRIPPED', cbC: '#dc2626', att: 3, trip: true, msg: '⚠️ 3-Attempt Circuit Breaker TRIPPED! Labeled status:blocked and escalated to Human.', kind: 'err' }
+          );
+          return base;
+        }
+        base.push(
+          { node: 'n-g2', color: '#d97706', bg: '#fef3c7', tokens: [{x:413, y:132, icon:'🛑', stroke:'#d97706', bg:'#fffbeb'}], phase: 'Approval Gate 2', agent: 'Human Reviewer', tier: 'Governance Gate', cb: '0 / 3 (Closed)', cbC: '#16a34a', att: 0, msg: '🛑 Gate 2: PR opened with 6/6 STRIDE pre-check. Human reviews diff and approves merge.', kind: 'warn' },
+          { node: 'n-p7', color: '#16a34a', bg: '#dcfce7', tokens: [{x:570, y:132, icon:'🚀', stroke:'#16a34a', bg:'#f0fdf4'}], phase: 'Deployed + DORA', agent: 'GitHub Actions', tier: 'CI/CD Pipeline', cb: '0 / 3 (Closed)', cbC: '#16a34a', att: 0, msg: '✅ Merged to main → Auto-deployed togcraft-dev → Promoted to togcraft-prod + DORA updated!', kind: 'ok' }
+        );
+        return base;
+      }
+
+      // Track L (Full 7-Phase Lifecycle)
+      const steps = [
+        { node: 'n-p1', color: '#2563eb', bg: '#eff6ff', tokens: [{x:74, y:22, icon:'🔍'}], phase: 'Phase 1: Research', agent: 'research', tier: 'flash (Read-Only)', cb: '0 / 3 (Closed)', cbC: '#16a34a', att: 0, msg: 'Phase 1: research (flash) maps codebase & drafts docs/specs/slug.md with ACs and 15+ item DoD.', kind: 'info' },
+        { node: 'n-g1', color: '#d97706', bg: '#fef3c7', tokens: [{x:211, y:22, icon:'🛑', stroke:'#d97706', bg:'#fffbeb'}], phase: 'Approval Gate 1', agent: 'Human Architect', tier: 'Governance Gate', cb: '0 / 3 (Closed)', cbC: '#16a34a', att: 0, msg: '🛑 GATE 1: Human reviews spec, out-of-scope boundaries & security invariants before any code is written.', kind: 'warn' },
+        { node: 'n-p23', color: '#7c3aed', bg: '#f5f3ff', tokens: [{x:353, y:22, icon:'📐', stroke:'#7c3aed', bg:'#f5f3ff'}], phase: 'Ph 2–3: Issues & Design', agent: 'feature-designer', tier: 'inherit (Docs Only)', cb: '0 / 3 (Closed)', cbC: '#16a34a', att: 0, msg: 'Phases 2–3: Epic + sub-tickets created; feature-designer writes widget tree, Riverpod & schema plan.', kind: 'info' },
+        { node: 'n-p4', color: '#2563eb', bg: '#eff6ff', tokens: [{x:500, y:56, icon:'💻'}, {x:597, y:56, icon:'🔐', stroke:'#7c3aed', bg:'#f5f3ff'}], phase: 'Phase 4: Parallel Build', agent: 'flutter-dev + rules', tier: 'inherit (Isolated)', cb: '0 / 3 (Closed)', cbC: '#16a34a', att: 0, msg: 'Phase 4: Separation of Duties! flutter-developer builds app while firestore-rules-author edits rules in parallel.', kind: 'info' },
+        { node: 'n-p5', color: '#16a34a', bg: '#f0fdf4', tokens: [{x:49, y:172, icon:'🧪', stroke:'#16a34a', bg:'#f0fdf4'}, {x:119, y:172, icon:'♿', stroke:'#16a34a', bg:'#f0fdf4'}], phase: 'Phase 5: Parallel Verify', agent: 'qa-eng + a11y', tier: 'flash (Diff-Scoped)', cb: '0 / 3 (Closed)', cbC: '#16a34a', att: 0, msg: 'Phase 5: qa-engineer (320×640 & edge cases) + flutter_a11y_agent (WCAG AA) audit git diff in parallel.', kind: 'info' },
+        { node: 'n-p6', color: '#7c3aed', bg: '#f5f3ff', tokens: [{x:260, y:132, icon:'🛡️', stroke:'#7c3aed', bg:'#f5f3ff'}], phase: 'Phase 6: DoD Audit', agent: 'dod-reviewer', tier: 'inherit (Read-Only)', cb: '0 / 3 (Closed)', cbC: '#16a34a', att: 0, msg: 'Phase 6: Independent dod-reviewer verifies every DoD checkbox, emulator tests & 6/6 STRIDE checks.', kind: 'info' }
+      ];
+
+      if (scenario === 'defect') {
+        steps.push(
+          { node: 'n-p6', color: '#d97706', bg: '#fffbeb', tokens: [{x:260, y:204, icon:'🐛', stroke:'#d97706', bg:'#fffbeb'}], phase: 'Ph 6: Defect Found', agent: 'dod-reviewer → dev', tier: 'Fix Loop (1/3)', cb: '1 / 3 (Retrying)', cbC: '#d97706', att: 1, msg: '🐛 Defect found! Logged type:bug ticket → flutter-developer patches fix → re-verifying (Attempt 1/3)...', kind: 'warn' },
+          { node: 'n-p6', color: '#16a34a', bg: '#f0fdf4', tokens: [{x:260, y:132, icon:'✅', stroke:'#16a34a', bg:'#f0fdf4'}], phase: 'Ph 6: DOD_PASSED', agent: 'dod-reviewer', tier: 'inherit (Read-Only)', cb: '1 / 3 (Resolved)', cbC: '#16a34a', att: 0, msg: '✅ Bug ticket closed! Re-verification passed with 100% DoD & 0 open bugs.', kind: 'ok' }
+        );
+      } else if (scenario === 'trip') {
+        steps.push(
+          { node: 'n-p6', color: '#d97706', bg: '#fffbeb', tokens: [{x:260, y:204, icon:'🐛', stroke:'#d97706', bg:'#fffbeb'}], phase: 'Ph 6: Retry 1/3', agent: 'flutter-developer', tier: 'Fix Loop (1/3)', cb: '1 / 3 (Retrying)', cbC: '#d97706', att: 1, msg: '🐛 Attempt 1/3 failed: Rules emulator test still denying admin claim. Retrying...', kind: 'warn' },
+          { node: 'n-p6', color: '#d97706', bg: '#fffbeb', tokens: [{x:260, y:204, icon:'🐛', stroke:'#d97706', bg:'#fffbeb'}], phase: 'Ph 6: Retry 2/3', agent: 'firestore-rules-author', tier: 'Fix Loop (2/3)', cb: '2 / 3 (Retrying)', cbC: '#d97706', att: 2, msg: '🐛 Attempt 2/3 still failing: Conflicting requirement detected. Final autonomous attempt...', kind: 'warn' },
+          { node: 'n-p6', color: '#dc2626', bg: '#fef2f2', tokens: [{x:260, y:168, icon:'🚨', stroke:'#dc2626', bg:'#fef2f2'}], phase: 'STOPPED (Blocked)', agent: 'Human Escalation', tier: 'Circuit Tripped', cb: '3 / 3 TRIPPED', cbC: '#dc2626', att: 3, trip: true, msg: '⚠️ 3-Attempt Circuit Breaker TRIPPED! Agent stops thrashing, labels status:blocked, reports all 3 attempts to Human.', kind: 'err' }
+        );
+        return steps;
+      }
+
+      steps.push(
+        { node: 'n-g2', color: '#d97706', bg: '#fef3c7', tokens: [{x:413, y:132, icon:'🛑', stroke:'#d97706', bg:'#fffbeb'}], phase: 'Approval Gate 2', agent: 'Human Reviewer', tier: 'Governance Gate', cb: '0 / 3 (Closed)', cbC: '#16a34a', att: 0, msg: '🛑 GATE 2: 100% DoD PASS & 0 open bugs. Human approves DoD Sign-Off Report & Firebase dry-run plan.', kind: 'warn' },
+        { node: 'n-p7', color: '#16a34a', bg: '#dcfce7', tokens: [{x:570, y:132, icon:'🚀', stroke:'#16a34a', bg:'#f0fdf4'}], phase: 'Phase 7: Production', agent: 'GitHub Actions', tier: 'CI/CD + DORA', cb: '0 / 3 (Closed)', cbC: '#16a34a', att: 0, msg: '🚀 Squash-merged to main → Auto-deploy togcraft-dev → Tag vX.Y.Z + Prod Approval → togcraft-prod + DORA!', kind: 'ok' }
+      );
+      return steps;
+    }
+
+    function runScenario(scenario) {
+      stopRun();
+      running = true;
+      const steps = buildSteps(scenario);
+      let idx = 0;
+
+      function next() {
+        if (idx >= steps.length) {
+          running = false;
+          return;
+        }
+        const s = steps[idx++];
+        highlightNode(s.node, s.color, s.bg);
+        showTokens(s.tokens);
+        setTelemetry(s.phase, s.agent, s.tier, s.cb, s.cbC);
+        setBreakerPill(s.att || 0, !!s.trip);
+        setNote(s.msg, s.kind);
+        document.getElementById('retry-arc').setAttribute('opacity', (s.att > 0) ? '1' : '0.4');
+        timer = setTimeout(next, 1450);
+      }
+      next();
+    }
+
+    document.getElementById('btn-track-l').addEventListener('click', () => {
+      stopRun();
+      track = 'L';
+      applyTrackVisuals();
+      clearHighlights();
+      tokenLayer.innerHTML = '';
+      setBreakerPill(0, false);
+      setTelemetry('Ready (Track L)', 'Orchestrator', 'inherit / flash', '0 / 3 (Closed)', '#16a34a');
+      setNote('Track L selected: Full 7-Phase Lifecycle with Gate 1, Parallel Build/Verify, DoD Audit & Gate 2.', 'info');
+    });
+
+    document.getElementById('btn-track-s').addEventListener('click', () => {
+      stopRun();
+      track = 'S';
+      applyTrackVisuals();
+      clearHighlights();
+      tokenLayer.innerHTML = '';
+      setBreakerPill(0, false);
+      setTelemetry('Ready (Track S)', 'Orchestrator', 'inherit / flash', '0 / 3 (Closed)', '#16a34a');
+      setNote('Track S selected: Fast Track for ≤ 3 files (no schema/arch change) — straight to STRIDE + Gate 2.', 'info');
+    });
+
+    document.getElementById('btn-clean').addEventListener('click', () => runScenario('clean'));
+    document.getElementById('btn-defect').addEventListener('click', () => runScenario('defect'));
+    document.getElementById('btn-trip').addEventListener('click', () => runScenario('trip'));
+
+    applyTrackVisuals();
+    runScenario('clean');
+  </script>
+</body>
+</html>
