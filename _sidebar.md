@@ -1,27 +1,27 @@
-- [Home](README.md)
+- [Home](/)
 
 - **Software Engineering**
-  - [Overview](software-engineering/README.md)
-  - [Domain DORA Metrics & Matrix](software-engineering/dora-metrics-matrix.md)
+  - [Overview](/software-engineering/README.md)
+  - [Domain DORA Metrics & Matrix](/software-engineering/dora-metrics-matrix.md)
 
 - **AI & Agentic Development**
-  - [Overview](ai-and-agentic-dev/README.md)
-  - [Agentic Software Factory](ai-and-agentic-dev/agentic-software-factory.md)
-  - [DORA Metrics for Agentic SDLC](ai-and-agentic-dev/dora-metrics-for-agentic-sdlc.md)
+  - [Overview](/ai-and-agentic-dev/README.md)
+  - [Agentic Software Factory](/ai-and-agentic-dev/agentic-software-factory.md)
+  - [DORA Metrics for Agentic SDLC](/ai-and-agentic-dev/dora-metrics-for-agentic-sdlc.md)
 
 - **Systems Engineering**
-  - [Overview](systems-engineering/README.md)
+  - [Overview](/systems-engineering/README.md)
 
 - **Leadership & Teams**
-  - [Overview](leadership-and-teams/README.md)
-  - [1:1s, Coaching & Career Growth](leadership-and-teams/one-on-ones-coaching-career-growth.md)
+  - [Overview](/leadership-and-teams/README.md)
+  - [1:1s, Coaching & Career Growth](/leadership-and-teams/one-on-ones-coaching-career-growth.md)
 
 - **Weekly Tech News**
-  - [All Issues](weekly-tech-news/README.md)
-  - [2026-12-20 (Week 51)](weekly-tech-news/2026/2026-12-20.md)
+  - [All Issues](/weekly-tech-news/README.md)
+  - [2026-12-20 (Week 51)](/weekly-tech-news/2026/2026-12-20.md)
 
 - **Resources & Templates**
-  - [Resources & Reading List](resources/README.md)
-  - [Template: Topic Note](templates/topic-note.md)
-  - [Template: Deep Dive](templates/deep-dive.md)
-  - [Template: Weekly News](templates/weekly-tech-news.md)
+  - [Resources & Reading List](/resources/README.md)
+  - [Template: Topic Note](/templates/topic-note.md)
+  - [Template: Deep Dive](/templates/deep-dive.md)
+  - [Template: Weekly News](/templates/weekly-tech-news.md)
