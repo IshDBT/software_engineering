@@ -71,6 +71,20 @@
         noData: 'No matching notes found.',
         depth: 4
       },
+      markdown: {
+        renderer: {
+          code: function (code, lang) {
+            if (lang === 'mermaid') {
+              const escaped = code
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+              return '<div class="mermaid-diagram"><div class="mermaid-source" style="display:none">' + escaped + '</div></div>';
+            }
+            return this.origin.code.apply(this, arguments);
+          }
+        }
+      },
       plugins: [
         // 1. Parse YAML frontmatter into clean metadata pills instead of raw text
         function frontmatterPlugin(hook) {
@@ -127,21 +141,20 @@
               }
             });
 
-            // Render Mermaid code blocks
+            // Render Mermaid diagrams from raw untouched source
             if (window.mermaid) {
-              const blocks = document.querySelectorAll('pre[data-lang="mermaid"]');
-              blocks.forEach(function (pre, idx) {
-                const code = pre.textContent;
-                const container = document.createElement('div');
-                container.className = 'mermaid-diagram';
-                pre.replaceWith(container);
+              const sources = document.querySelectorAll('.mermaid-diagram .mermaid-source');
+              sources.forEach(function (srcEl, idx) {
+                const code = srcEl.textContent.trim();
+                const container = srcEl.parentElement;
                 window.mermaid
                   .render('mermaid-svg-' + Date.now() + '-' + idx, code)
                   .then(function (res) {
                     container.innerHTML = res.svg;
                   })
-                  .catch(function () {
-                    container.textContent = code;
+                  .catch(function (err) {
+                    container.innerHTML = '<pre><code>' + code.replace(/</g, '&lt;') + '</code></pre>';
+                    console.error('Mermaid render error:', err);
                   });
               });
             }
