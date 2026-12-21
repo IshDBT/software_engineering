@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DORA Metrics Interactive Pizza Shop Simulator</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --card: #f8fafc;
+      --card-inner: #ffffff;
+      --border: #e2e8f0;
+      --fg: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-fg: #ffffff;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 12px 14px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      color: var(--fg);
+      background: var(--bg);
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    button {
+      font: inherit;
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card-inner);
+      color: var(--fg);
+      cursor: pointer;
+      transition: opacity 0.15s, background 0.15s;
+    }
+    button:hover { opacity: 0.85; }
+    button.active {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+    button.primary {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+    button.danger {
+      color: var(--error);
+      border-color: var(--error);
+      font-weight: 600;
+    }
+    .stage-wrap {
+      width: 100%;
+      overflow-x: auto;
+      margin-bottom: 10px;
+    }
+    svg {
+      width: 100%;
+      min-width: 440px;
+      height: auto;
+      display: block;
+      user-select: none;
+    }
+    .belt-dash {
+      stroke-dasharray: 10 10;
+      animation: moveBelt var(--belt-speed, 1s) linear infinite;
+    }
+    @keyframes moveBelt {
+      from { stroke-dashoffset: 20; }
+      to { stroke-dashoffset: 0; }
+    }
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    @media (max-width: 580px) {
+      .metrics-grid { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+    }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .pill {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(37, 99, 235, 0.12);
+      color: var(--primary);
+    }
+    .counter {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 400;
+    }
+    .cards-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .cards-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    .stat {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+    }
+    .stat-label { font-size: 11px; color: var(--muted); }
+    .stat-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+    .caption {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      padding: 2px 2px 0;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div class="btn-group" role="group" aria-label="Performance tier">
+      <button class="tier-btn" data-tier="low">Low</button>
+      <button class="tier-btn" data-tier="medium">Medium</button>
+      <button class="tier-btn" data-tier="high">High</button>
+      <button class="tier-btn active" data-tier="elite">Elite</button>
+    </div>
+    <div class="btn-group">
+      <button id="btn-ship" class="primary">Ship Change</button>
+      <button id="btn-bug" class="danger">Inject Bug</button>
+    </div>
+  </div>
+
+  <div class="stage-wrap">
+    <svg viewBox="0 0 640 144" aria-label="DORA delivery pipeline animation">
+      <rect x="88" y="70" width="464" height="12" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" />
+      <line id="belt-line" x1="94" y1="76" x2="546" y2="76" stroke="#64748b" stroke-width="2" stroke-opacity="0.5" class="belt-dash" />
+
+      <g transform="translate(14, 32)">
+        <rect width="78" height="84" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" />
+        <text x="39" y="26" text-anchor="middle" font-size="20">👨‍🍳</text>
+        <text x="39" y="48" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">Kitchen</text>
+        <text x="39" y="64" text-anchor="middle" font-size="11" fill="#64748b">Commit</text>
+      </g>
+
+      <g transform="translate(270, 20)">
+        <rect width="100" height="42" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" />
+        <text x="50" y="19" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">CI/CD Oven</text>
+        <text id="batch-label" x="50" y="34" text-anchor="middle" font-size="11" fill="#64748b">Tiny Slice</text>
+      </g>
+
+      <g transform="translate(548, 32)">
+        <rect id="prod-box" width="78" height="84" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" />
+        <text id="prod-icon" x="39" y="26" text-anchor="middle" font-size="20">🏠</text>
+        <text x="39" y="48" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">Users</text>
+        <text id="prod-status" x="39" y="64" text-anchor="middle" font-size="11" font-weight="600" fill="#16a34a">Healthy</text>
+      </g>
+
+      <g id="recovery-badge" visibility="hidden" transform="translate(225, 100)">
+        <rect width="190" height="26" rx="13" fill="rgba(220,38,38,0.12)" stroke="#dc2626" stroke-width="1.2" />
+        <text id="recovery-text" x="95" y="17" text-anchor="middle" font-size="11" font-weight="600" fill="#dc2626">Recovering...</text>
+      </g>
+
+      <g id="items-layer"></g>
+    </svg>
+  </div>
+
+  <div class="metrics-grid">
+    <div class="panel">
+      <div class="panel-head">
+        <span>Throughput (Speed)</span>
+        <span id="tier-pill" class="pill">Elite</span>
+      </div>
+      <div class="cards-3">
+        <div class="stat"><div class="stat-label">Deploy Freq</div><div id="m-freq" class="stat-val">On-demand</div></div>
+        <div class="stat"><div class="stat-label">Lead Time</div><div id="m-lead" class="stat-val">&lt; 1 day</div></div>
+        <div class="stat"><div class="stat-label">Recovery</div><div id="m-rec" class="stat-val">&lt; 1 hour</div></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <span>Instability (Oopsies)</span>
+        <span id="live-counter" class="counter">0 shipped</span>
+      </div>
+      <div class="cards-2">
+        <div class="stat"><div class="stat-label">Change Fail</div><div id="m-cfr" class="stat-val">~5%</div></div>
+        <div class="stat"><div class="stat-label">Rework (5th)</div><div id="m-rework" class="stat-val">Very Low</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="caption">
+    <span id="caption-dot" class="dot"></span>
+    <span id="caption-text">Elite teams ship tiny slices on demand—fast to bake, rare to burn, instant to swap!</span>
+  </div>
+
+  <script>
+    const TIERS = {
+      low:    { label: 'Low',    batch: 'Giant Stack', beltSec: '2.8s', travelSpeed: 0.9, spawnMs: 3600, failChance: 0.45, recoveryMs: 3200, emoji: '📦', freq: '1x / 6 mo',  lead: '1–6 months', rec: '1 wk–1 mo', cfr: '40–60%', rework: 'Very High', tip: 'Giant batches sit in line for months. When one breaks, finding the bug takes forever!' },
+      medium: { label: 'Medium', batch: 'Big Box',     beltSec: '1.9s', travelSpeed: 1.4, spawnMs: 2600, failChance: 0.25, recoveryMs: 2100, emoji: '🍕', freq: '1x / month', lead: '1 wk–1 mo',  rec: '1 day–1 wk', cfr: '15–30%', rework: 'Moderate',  tip: 'Medium teams ship monthly boxes—better, but a bad box still slows the whole kitchen.' },
+      high:   { label: 'High',   batch: 'Small Pizza', beltSec: '1.2s', travelSpeed: 2.1, spawnMs: 1800, failChance: 0.12, recoveryMs: 1200, emoji: '🍕', freq: '1x / week',  lead: '1 day–1 wk', rec: '< 1 day',   cfr: '10–15%', rework: 'Low–Med',   tip: 'High teams automate tests and ship weekly—bugs are caught fast and fixed quickly.' },
+      elite:  { label: 'Elite',  batch: 'Tiny Slice',  beltSec: '0.7s', travelSpeed: 3.1, spawnMs: 1150, failChance: 0.05, recoveryMs: 650,  emoji: '🍕', freq: 'On-demand',  lead: '< 1 day',    rec: '< 1 hour',  cfr: '~5%',    rework: 'Very Low',  tip: 'Elite teams ship tiny slices on demand—fast to bake, rare to burn, instant to swap!' }
+    };
+
+    let currentTier = 'elite';
+    let items = [];
+    let shipped = 0;
+    let failed = 0;
+    let recoveringUntil = 0;
+    let lastSpawn = 0;
+
+    const itemsLayer = document.getElementById('items-layer');
+    const beltLine = document.getElementById('belt-line');
+    const prodBox = document.getElementById('prod-box');
+    const prodIcon = document.getElementById('prod-icon');
+    const prodStatus = document.getElementById('prod-status');
+    const recoveryBadge = document.getElementById('recovery-badge');
+    const recoveryText = document.getElementById('recovery-text');
+    const captionText = document.getElementById('caption-text');
+    const captionDot = document.getElementById('caption-dot');
+
+    function setCaption(msg, type) {
+      captionText.textContent = msg;
+      captionDot.style.background =
+        type === 'err' ? '#dc2626' : type === 'warn' ? '#d97706' : '#16a34a';
+    }
+
+    function updateCounter() {
+      document.getElementById('live-counter').textContent =
+        failed > 0 ? shipped + ' shipped · ' + failed + ' oops' : shipped + ' shipped';
+    }
+
+    function setProdHealthy() {
+      prodBox.setAttribute('stroke', '#cbd5e1');
+      prodIcon.textContent = '🏠';
+      prodStatus.textContent = 'Healthy';
+      prodStatus.setAttribute('fill', '#16a34a');
+      recoveryBadge.setAttribute('visibility', 'hidden');
+    }
+
+    function selectTier(tierKey) {
+      currentTier = tierKey;
+      const t = TIERS[tierKey];
+      document.querySelectorAll('.tier-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tier === tierKey);
+      });
+      beltLine.style.setProperty('--belt-speed', t.beltSec);
+      document.getElementById('batch-label').textContent = t.batch;
+      document.getElementById('tier-pill').textContent = t.label;
+      document.getElementById('m-freq').textContent = t.freq;
+      document.getElementById('m-lead').textContent = t.lead;
+      document.getElementById('m-rec').textContent = t.rec;
+      document.getElementById('m-cfr').textContent = t.cfr;
+      document.getElementById('m-rework').textContent = t.rework;
+      shipped = 0; failed = 0; recoveringUntil = 0;
+      items.forEach(it => it.el.remove());
+      items = [];
+      updateCounter();
+      setProdHealthy();
+      setCaption(t.tip, 'ok');
+      spawnItem(false, false);
+    }
+
+    function triggerOutage(now) {
+      const t = TIERS[currentTier];
+      recoveringUntil = now + t.recoveryMs;
+      failed++;
+      updateCounter();
+      prodBox.setAttribute('stroke', '#dc2626');
+      prodIcon.textContent = '🔥';
+      prodStatus.textContent = 'Broken!';
+      prodStatus.setAttribute('fill', '#dc2626');
+      recoveryText.textContent = 'Recovering (' + t.rec + ')...';
+      recoveryBadge.setAttribute('visibility', 'visible');
+      setCaption('🔥 Bad deploy hit users! Change Fail Rate went up — sending unplanned Rework fix...', 'err');
+      spawnItem(false, true);
+    }
+
+    function spawnItem(forceBug, isRework) {
+      const t = TIERS[currentTier];
+      const isBug = forceBug || (!isRework && Math.random() < t.failChance);
+      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      circle.setAttribute('r', isRework ? '14' : (currentTier === 'low' ? '18' : '14'));
+      circle.setAttribute('fill', isRework ? 'rgba(217,119,6,0.18)' : (isBug ? 'rgba(220,38,38,0.18)' : '#ffffff'));
+      circle.setAttribute('stroke', isRework ? '#d97706' : (isBug ? '#dc2626' : '#2563eb'));
+      circle.setAttribute('stroke-width', '2');
+
+      const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      txt.setAttribute('text-anchor', 'middle');
+      txt.setAttribute('dy', '5');
+      txt.setAttribute('font-size', '14');
+      txt.textContent = isRework ? '🔧' : (isBug ? '🐛' : t.emoji);
+
+      g.appendChild(circle);
+      g.appendChild(txt);
+      itemsLayer.appendChild(g);
+      items.push({ x: 98, y: 76, isBug, isRework, el: g });
+    }
+
+    function tick(now) {
+      const t = TIERS[currentTier];
+      if (recoveringUntil > 0 && now >= recoveringUntil) {
+        recoveringUntil = 0;
+        setProdHealthy();
+        setCaption('✅ Service restored! ' + t.tip, 'ok');
+      }
+      if (now - lastSpawn > t.spawnMs && items.length < 6) {
+        lastSpawn = now;
+        spawnItem(false, false);
+      }
+      for (let i = items.length - 1; i >= 0; i--) {
+        const it = items[i];
+        it.x += it.isRework ? t.travelSpeed * 1.25 : t.travelSpeed;
+        it.el.setAttribute('transform', 'translate(' + it.x.toFixed(1) + ',' + it.y + ')');
+        if (it.x >= 542) {
+          it.el.remove();
+          items.splice(i, 1);
+          if (it.isBug) {
+            triggerOutage(now);
+          } else {
+            shipped++;
+            updateCounter();
+            if (it.isRework) {
+              setCaption('🔧 Unplanned Rework fix deployed! (Counts toward DORA\'s 5th metric: Rework Rate.)', 'warn');
+            }
+          }
+        }
+      }
+      requestAnimationFrame(tick);
+    }
+
+    document.querySelectorAll('.tier-btn').forEach(btn => {
+      btn.addEventListener('click', () => selectTier(btn.dataset.tier));
+    });
+    document.getElementById('btn-ship').addEventListener('click', () => {
+      spawnItem(false, false);
+      setCaption('🚀 Manually shipped a change into the ' + TIERS[currentTier].label + ' pipeline!', 'ok');
+    });
+    document.getElementById('btn-bug').addEventListener('click', () => {
+      spawnItem(true, false);
+      setCaption('🐛 Injected a buggy change — watch what happens when it hits Users!', 'warn');
+    });
+
+    selectTier('elite');
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

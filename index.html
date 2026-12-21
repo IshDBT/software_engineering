@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Software Engineering Learning Hub</title>
+  <meta name="description" content="Personal learning hub for systems engineering, AI & agentic development, software architecture, and weekly tech news." />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/docsify@4/lib/themes/vue.css" />
+  <style>
+    :root {
+      --theme-color: #2563eb;
+    }
+    .markdown-section {
+      max-width: 860px;
+      padding: 28px 24px 64px;
+    }
+    .frontmatter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin: 0 0 16px;
+      font-size: 12px;
+      color: #64748b;
+    }
+    .frontmatter-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid #e2e8f0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+    }
+    .interactive-frame {
+      width: 100%;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      background: #ffffff;
+      margin: 12px 0 8px;
+      display: block;
+    }
+    .mermaid-diagram {
+      text-align: center;
+      margin: 20px 0;
+      overflow-x: auto;
+    }
+    .markdown-section a[target="_blank"]::after {
+      content: " ↗";
+      font-size: 0.8em;
+      opacity: 0.65;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">Loading Software Engineering Learning Hub...</div>
+
+  <script>
+    window.$docsify = {
+      name: 'SE Learning Hub',
+      repo: 'IshDBT/software_engineering',
+      loadSidebar: true,
+      subMaxLevel: 2,
+      auto2top: true,
+      relativePath: true,
+      externalLinkTarget: '_blank',
+      externalLinkRel: 'noopener noreferrer',
+      search: {
+        placeholder: 'Search notes, topics, tags...',
+        noData: 'No matching notes found.',
+        depth: 4
+      },
+      plugins: [
+        // 1. Parse YAML frontmatter into clean metadata pills instead of raw text
+        function frontmatterPlugin(hook) {
+          hook.beforeEach(function (content) {
+            const match = content.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
+            if (!match) return content;
+
+            const raw = match[1];
+            const body = content.slice(match[0].length);
+            const dateMatch = raw.match(/^date:\s*(.+)$/m);
+            const statusMatch = raw.match(/^status:\s*([^\s#]+)/m);
+            const tagsMatch = raw.match(/^tags:\s*\[([^\]]*)\]/m);
+
+            const pills = [];
+            if (dateMatch && !dateMatch[1].includes('YYYY')) {
+              pills.push('<span class="frontmatter-pill">📅 ' + dateMatch[1].trim() + '</span>');
+            }
+            if (statusMatch) {
+              pills.push('<span class="frontmatter-pill">● ' + statusMatch[1].trim() + '</span>');
+            }
+            if (tagsMatch) {
+              tagsMatch[1]
+                .split(',')
+                .map(function (t) { return t.trim().replace(/^["']|["']$/g, ''); })
+                .filter(Boolean)
+                .forEach(function (tag) {
+                  pills.push('<span class="frontmatter-pill">#' + tag + '</span>');
+                });
+            }
+
+            if (!pills.length) return body;
+            return '<div class="frontmatter-bar">' + pills.join('') + '</div>\n\n' + body;
+          });
+        },
+
+        // 2. Guarantee ALL external links open in a new tab & render Mermaid diagrams
+        function externalLinksAndMermaidPlugin(hook) {
+          hook.doneEach(function () {
+            // Force external links to open in a new browser tab
+            const links = document.querySelectorAll('.markdown-section a[href]');
+            links.forEach(function (a) {
+              const href = a.getAttribute('href') || '';
+              if (/^https?:\/\//i.test(href)) {
+                try {
+                  const url = new URL(href);
+                  if (url.hostname !== window.location.hostname) {
+                    a.setAttribute('target', '_blank');
+                    a.setAttribute('rel', 'noopener noreferrer');
+                  }
+                } catch (_) {
+                  a.setAttribute('target', '_blank');
+                  a.setAttribute('rel', 'noopener noreferrer');
+                }
+              }
+            });
+
+            // Render Mermaid code blocks
+            if (window.mermaid) {
+              const blocks = document.querySelectorAll('pre[data-lang="mermaid"]');
+              blocks.forEach(function (pre, idx) {
+                const code = pre.textContent;
+                const container = document.createElement('div');
+                container.className = 'mermaid-diagram';
+                pre.replaceWith(container);
+                window.mermaid
+                  .render('mermaid-svg-' + Date.now() + '-' + idx, code)
+                  .then(function (res) {
+                    container.innerHTML = res.svg;
+                  })
+                  .catch(function () {
+                    container.textContent = code;
+                  });
+              });
+            }
+          });
+        }
+      ]
+    };
+  </script>
+
+  <!-- Docsify core & plugins -->
+  <script src="https://cdn.jsdelivr.net/npm/docsify@4/lib/docsify.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docsify@4/lib/plugins/search.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docsify-copy-code/dist/docsify-copy-code.min.js"></script>
+
+  <!-- Mermaid for architecture diagrams -->
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script>
+    if (window.mermaid) {
+      window.mermaid.initialize({ startOnLoad: false, theme: 'neutral', securityLevel: 'loose' });
+    }
+  </script>
+</body>
+</html>

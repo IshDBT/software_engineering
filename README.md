@@ -2,6 +2,8 @@
 
 A personal learning repository and engineering handbook for recording notes, architecture playbooks, and weekly tech news across **systems engineering**, **AI & agentic development**, and **core software engineering**.
 
+> 🌐 **Read as an interactive site:** [https://ishdbt.github.io/software_engineering/](https://ishdbt.github.io/software_engineering/) *(full-text search, interactive animations, Mermaid diagrams, and external links automatically open in a new tab)*
+
 ---
 
 ## Navigation

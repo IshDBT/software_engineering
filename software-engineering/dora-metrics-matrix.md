@@ -37,6 +37,12 @@ DORA started as the **"Four Keys"** (2014) and evolved into **5 metrics** (2024)
 
 ## How It Works
 
+### Interactive Simulator (Pizza Shop Pipeline)
+
+<iframe src="assets/visuals/dora-pizza-simulator.html" class="interactive-frame" height="365" title="Interactive DORA Metrics Simulator" loading="lazy"></iframe>
+
+> *Tip: Viewing on GitHub.com? Open the [interactive Learning Hub site](https://ishdbt.github.io/software_engineering/#/software-engineering/dora-metrics-matrix) to play with the live animation above.*
+
 ```mermaid
 flowchart LR
     K["Kitchen (Code Commit)"] -->|"Change Lead Time"| O["CI/CD Oven (Small Batches)"]
