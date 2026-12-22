@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Multi-Agent Do's & Don'ts — Production Architecture Audit</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --card: #f8fafc;
+      --card-inner: #ffffff;
+      --border: #e2e8f0;
+      --fg: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-fg: #ffffff;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 12px 14px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      color: var(--fg);
+      background: var(--bg);
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    button {
+      font: inherit;
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card-inner);
+      color: var(--fg);
+      cursor: pointer;
+      transition: opacity 0.15s, background 0.15s;
+    }
+    button:hover { opacity: 0.88; }
+    button.active { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); font-weight: 600; }
+    button.do-on { background: var(--success); color: #ffffff; border-color: var(--success); font-weight: 600; }
+    button.dont-on { background: var(--error); color: #ffffff; border-color: var(--error); font-weight: 600; }
+    .grid {
+      display: grid;
+      grid-template-columns: 7fr 5fr;
+      gap: 12px;
+    }
+    @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+    .panel {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .head { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13px; }
+    .badge {
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: #ffffff;
+    }
+    .desc { margin: 6px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+    .code {
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+    .meter-group { display: flex; flex-direction: column; gap: 10px; font-size: 12px; }
+    .meter-head { display: flex; justify-content: space-between; color: var(--muted); margin-bottom: 4px; }
+    .meter-head strong { color: var(--fg); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .track { width: 100%; height: 8px; border-radius: 999px; background: var(--border); overflow: hidden; }
+    .fill { height: 100%; border-radius: 999px; transition: width 300ms ease, background-color 200ms ease; }
+    .takeaway {
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div class="btn-group" role="tablist" aria-label="Architecture pillar">
+      <button data-pillar="topology">Topology</button>
+      <button data-pillar="context">Context</button>
+      <button data-pillar="security">Security</button>
+      <button data-pillar="reliability">Reliability</button>
+      <button data-pillar="economics">Cost & Evals</button>
+    </div>
+    <div class="btn-group" role="group" aria-label="Pattern mode">
+      <button id="btn-dont">Don't</button>
+      <button id="btn-do">Do</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div id="pattern-panel" class="panel">
+      <div>
+        <div class="head">
+          <span id="badge" class="badge"></span>
+          <span id="title"></span>
+        </div>
+        <p id="desc" class="desc"></p>
+      </div>
+      <div id="snippet" class="code"></div>
+    </div>
+
+    <div class="panel">
+      <div style="font-weight:600; font-size:13px;">Production Impact</div>
+      <div class="meter-group">
+        <div>
+          <div class="meter-head"><span>Reliability / Determinism</span><strong id="v-rel"></strong></div>
+          <div class="track"><div id="b-rel" class="fill"></div></div>
+        </div>
+        <div>
+          <div class="meter-head"><span>Token Efficiency</span><strong id="v-tok"></strong></div>
+          <div class="track"><div id="b-tok" class="fill"></div></div>
+        </div>
+        <div>
+          <div class="meter-head"><span>Blast Radius Safety</span><strong id="v-sec"></strong></div>
+          <div class="track"><div id="b-sec" class="fill"></div></div>
+        </div>
+      </div>
+      <div id="takeaway" class="takeaway"></div>
+    </div>
+  </div>
+
+  <script>
+    const DATA = {
+      topology: {
+        dont: {
+          title: "Free-Form Role-Play Chat Rooms",
+          desc: "Spawning 6 agents ('CEO', 'PM', 'Dev', 'QA') to chat freely in a shared loop. Leads to telephone-game distortion, sycophantic agreement, and unbounded turns.",
+          snippet: 'while not done: broadcast(all_agents, chat_history) // Unpredictable',
+          rel: [25, "Low"], tok: [20, "Poor"], sec: [35, "Weak"],
+          takeaway: "Failure mode: Agents praise each other's bugs and burn 10x tokens."
+        },
+        do: {
+          title: "Deterministic Spine + Scoped Specialists",
+          desc: "Use code (DAG / state machine) for predictable control flow, and invoke narrow specialist agents only where judgment or parallel exploration is required.",
+          snippet: 'Spec -> Gate1 -> parallel(Coder, RulesAuthor) -> QA -> Gate2',
+          rel: [92, "High"], tok: [84, "Strong"], sec: [90, "Strong"],
+          takeaway: "Production rule: Start with 1 agent; add agents only for parallelism or isolation."
+        }
+      },
+      context: {
+        dont: {
+          title: "Copy Full Transcripts Between Agents",
+          desc: "Forwarding Agent A's raw tool logs, stack traces, and failed attempts into Agent B's prompt causes O(N^2) token bills and severe context rot.",
+          snippet: 'agentB.invoke(messages = agentA.full_history) // 25k noisy tokens',
+          rel: [35, "Low"], tok: [15, "Severe"], sec: [45, "Fair"],
+          takeaway: "Failure mode: Agent B anchors on Agent A's stale error logs."
+        },
+        do: {
+          title: "Pass-by-Reference + Typed State Slices",
+          desc: "Write large outputs to Git, disk, or object storage and pass tiny typed pointers (file path + SHA + 3-line summary) so peers pull only what they need.",
+          snippet: 'agentB.invoke({ spec_uri: "docs/specs/auth.md@9f3a", diff: "feat/auth" })',
+          rel: [90, "High"], tok: [94, "Optimal"], sec: [88, "Strong"],
+          takeaway: "Production rule: Treat every LLM context window like scarce L1 CPU cache."
+        }
+      },
+      security: {
+        dont: {
+          title: "God-Mode Tools & Self-Grading Agents",
+          desc: "Giving every agent full write/deploy/DB credentials and letting the same agent write code, edit security rules, and approve its own PR.",
+          snippet: 'coder.tools = [edit_app, edit_security_rules, deploy_prod, approve_pr]',
+          rel: [40, "Low"], tok: [70, "OK"], sec: [10, "Critical"],
+          takeaway: "Failure mode: One indirect prompt injection compromises production."
+        },
+        do: {
+          title: "Least-Privilege Scoping + Separation of Duties",
+          desc: "Enforce tool allowlists in the Runtime (not just prompts), isolate code execution in sandboxes, and require an independent verifier + Human-in-the-Loop gate.",
+          snippet: 'coder.deny("firestore.rules"); verifier.readOnly = true; gate(HUMAN)',
+          rel: [88, "High"], tok: [82, "Strong"], sec: [96, "Hardened"],
+          takeaway: "Production rule: Never trust a prompt to enforce a security boundary."
+        }
+      },
+      reliability: {
+        dont: {
+          title: "Unbounded Retries & Non-Idempotent Tools",
+          desc: "Letting Generator and Critic loop forever without hop caps, or retrying a payment/email tool on timeout without an idempotency key.",
+          snippet: 'while !qa.passed: coder.fix() // Infinite loop + duplicate side effects',
+          rel: [20, "Fragile"], tok: [18, "Runaway"], sec: [30, "Risky"],
+          takeaway: "Failure mode: $400 overnight token bill or charging a customer twice."
+        },
+        do: {
+          title: "Circuit Breakers, Checkpoints & Idempotency",
+          desc: "Cap retries (e.g., 3-Attempt Circuit Breaker), persist state checkpoints before every side effect, and attach idempotency keys to every external tool call.",
+          snippet: 'if attempts >= 3: label("status:blocked") && escalate(HUMAN)',
+          rel: [95, "Resilient"], tok: [86, "Bounded"], sec: [92, "Safe"],
+          takeaway: "Production rule: Design every agent step to be safely crashable and replayable."
+        }
+      },
+      economics: {
+        dont: {
+          title: "Frontier Models Everywhere & Vibes-Only Testing",
+          desc: "Running your most expensive reasoning model for simple routing/extraction tasks and shipping changes without trajectory-level evals or traces.",
+          snippet: 'router.model = "frontier-pro"; evals = "looked good in 2 manual chats"',
+          rel: [38, "Low"], tok: [15, "Costly"], sec: [55, "Fair"],
+          takeaway: "Failure mode: 15x cost blowup and silent regressions after prompt tweaks."
+        },
+        do: {
+          title: "Model Tier Routing + Automated Trajectory Evals",
+          desc: "Use frontier models for planning/architecture and fast, cheap models for extraction/verification; trace every run with OpenTelemetry and grade tool trajectories.",
+          snippet: 'plan: "frontier" | extract: "fast-lite" | trace: OTel | grade: CI_eval',
+          rel: [91, "High"], tok: [92, "Lean"], sec: [85, "Strong"],
+          takeaway: "Production rule: If you cannot trace token spend per agent, do not ship it."
+        }
+      }
+    };
+
+    let pillar = "topology", isDo = true;
+    const badge = document.getElementById("badge"), titleEl = document.getElementById("title"),
+          descEl = document.getElementById("desc"), snippetEl = document.getElementById("snippet"),
+          takeawayEl = document.getElementById("takeaway"), panel = document.getElementById("pattern-panel"),
+          btnDont = document.getElementById("btn-dont"), btnDo = document.getElementById("btn-do");
+
+    function setMeter(valId, barId, [pct, label]) {
+      document.getElementById(valId).textContent = label;
+      const bar = document.getElementById(barId);
+      bar.style.width = pct + "%";
+      bar.style.backgroundColor = pct >= 75 ? "var(--success)" : pct >= 45 ? "var(--warning)" : "var(--error)";
+    }
+    function render() {
+      document.querySelectorAll("[data-pillar]").forEach(b => b.className = b.dataset.pillar === pillar ? "active" : "");
+      btnDo.className = isDo ? "do-on" : "";
+      btnDont.className = !isDo ? "dont-on" : "";
+      const d = DATA[pillar][isDo ? "do" : "dont"];
+      badge.textContent = isDo ? "DO" : "DON'T";
+      badge.style.background = isDo ? "var(--success)" : "var(--error)";
+      panel.style.borderColor = isDo ? "var(--success)" : "var(--error)";
+      titleEl.textContent = d.title;
+      descEl.textContent = d.desc;
+      snippetEl.textContent = d.snippet;
+      takeawayEl.textContent = d.takeaway;
+      setMeter("v-rel", "b-rel", d.rel);
+      setMeter("v-tok", "b-tok", d.tok);
+      setMeter("v-sec", "b-sec", d.sec);
+    }
+    document.querySelectorAll("[data-pillar]").forEach(b => b.addEventListener("click", () => { pillar = b.dataset.pillar; render(); }));
+    btnDo.addEventListener("click", () => { isDo = true; render(); });
+    btnDont.addEventListener("click", () => { isDo = false; render(); });
+    render();
+  </script>
+</body>
+</html>

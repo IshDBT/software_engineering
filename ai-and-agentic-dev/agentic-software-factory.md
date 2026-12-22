@@ -340,4 +340,4 @@ Here is how I would lead a team through adopting this model:
 - **DORA & AI Delivery Governance:** [DORA AI Capabilities Model Report](https://dora.dev/ai/capabilities-model/report/) & [State of AI-assisted Software Development 2025](https://dora.dev/dora-report-2025/) — DORA / Google Cloud (2025).
 - **Threat Modeling (STRIDE):** [Microsoft Threat Modeling Tool Threats (SDL)](https://learn.microsoft.com/en-us/azure/security/develop/threat-modeling-tool-threats) — Microsoft Security Development Lifecycle.
 - **Trunk-Based Delivery:** [Patterns for Managing Source Code Branches](https://martinfowler.com/articles/branching-patterns.html) — Martin Fowler (2020) & Nicole Forsgren, Jez Humble, Gene Kim (2018), *Accelerate*.
-- **Related Note:** [Applying DORA Metrics to an Agentic Software Factory](./dora-metrics-for-agentic-sdlc.md)
+- **Related Notes:** [Multi-Agent Architectures: Topologies, Internals, State Sharing & Production Do's and Don'ts](./multi-agent-architectures.md) · [Applying DORA Metrics to an Agentic Software Factory](./dora-metrics-for-agentic-sdlc.md)

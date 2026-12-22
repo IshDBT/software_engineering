@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Multi-Agent Topologies — Interactive Simulator</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --card: #f8fafc;
+      --card-inner: #ffffff;
+      --border: #e2e8f0;
+      --fg: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-fg: #ffffff;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+      --error-soft: #fef2f2;
+      --chart-1: #2563eb;
+      --chart-2: #7c3aed;
+      --chart-3: #0891b2;
+      --chart-4: #d97706;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 12px 14px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      color: var(--fg);
+      background: var(--bg);
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    button {
+      font: inherit;
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card-inner);
+      color: var(--fg);
+      cursor: pointer;
+      transition: opacity 0.15s, background 0.15s, border-color 0.15s;
+    }
+    button:hover { opacity: 0.88; }
+    button.active {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+    button.fail-on {
+      background: var(--error);
+      color: #ffffff;
+      border-color: var(--error);
+      font-weight: 600;
+    }
+    button.fail-off {
+      background: var(--error-soft);
+      color: #991b1b;
+      border-color: #fca5a5;
+      font-weight: 500;
+    }
+    .stage-wrap { width: 100%; overflow-x: auto; margin-bottom: 10px; }
+    svg { width: 100%; min-width: 520px; height: auto; display: block; user-select: none; }
+    .footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .narration-wrap { display: flex; align-items: center; gap: 8px; flex: 1 1 320px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .metrics {
+      display: flex;
+      gap: 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+    .metrics strong { color: var(--fg); }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div class="btn-group" role="tablist" aria-label="Architecture topology">
+      <button data-mode="single">Single Agent</button>
+      <button data-mode="orchestrator">Orchestrator–Worker</button>
+      <button data-mode="handoff">Handoff (Swarm)</button>
+      <button data-mode="evaluator">Evaluator–Optimizer</button>
+    </div>
+    <div class="btn-group">
+      <button id="btn-fail" class="fail-off">Inject Failure</button>
+      <button id="btn-run" class="active">Replay</button>
+    </div>
+  </div>
+
+  <div class="stage-wrap">
+    <svg id="stage" viewBox="0 0 680 236" role="img" aria-label="Interactive multi-agent topology animation">
+      <g id="edges-layer"></g>
+      <g id="packets-layer"></g>
+      <g id="nodes-layer"></g>
+    </svg>
+  </div>
+
+  <div class="footer">
+    <div class="narration-wrap">
+      <span id="status-dot" class="dot"></span>
+      <span id="narration"></span>
+    </div>
+    <div class="metrics">
+      <span>Time: <strong id="m-time">0.0s</strong></span>
+      <span>Contexts: <strong id="m-ctx">1</strong></span>
+      <span>Tokens: <strong id="m-tok">1.0x</strong></span>
+    </div>
+  </div>
+
+  <script>
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    const TOPOLOGIES = {
+      single: {
+        nodes: [
+          { id: "user", label: "User", sub: "Task Request", x: 75, y: 118, kind: "io" },
+          { id: "mono", label: "Monolith Agent", sub: "Search + Code + Test", x: 310, y: 118, kind: "agent" },
+          { id: "tools", label: "Tool Suite (12+)", sub: "Web, DB, Repo, Shell", x: 565, y: 118, kind: "tool" }
+        ],
+        edges: [
+          { id: "u-m", from: "user", to: "mono" },
+          { id: "m-t", from: "mono", to: "tools" }
+        ],
+        normal: [
+          { t: 0.0, text: "User sends complex task to a single all-in-one agent.", packets: [{ edge: "u-m", color: "var(--chart-1)" }], ctx: { mono: 18 }, metrics: ["0.4s", "1", "1.0x"], status: "active" },
+          { t: 1.4, text: "Step 1: Agent searches docs sequentially. Context fills with raw logs.", packets: [{ edge: "m-t", color: "var(--chart-2)" }], ctx: { mono: 52 }, metrics: ["3.2s", "1", "1.3x"], status: "active" },
+          { t: 2.9, text: "Step 2: Agent writes code while carrying all prior search noise.", packets: [{ edge: "m-t", rev: true, color: "var(--chart-2)" }], ctx: { mono: 78 }, metrics: ["6.8s", "1", "1.6x"], status: "warn" },
+          { t: 4.4, text: "Step 3: Context hits 92% full — slow wall time, higher risk of losing track.", packets: [{ edge: "u-m", rev: true, color: "var(--warning)" }], ctx: { mono: 92 }, metrics: ["11.4s", "1", "1.8x"], status: "warn" }
+        ],
+        failure: [
+          { t: 0.0, text: "User sends complex task to a single all-in-one agent.", packets: [{ edge: "u-m", color: "var(--chart-1)" }], ctx: { mono: 22 }, metrics: ["0.4s", "1", "1.0x"], status: "active" },
+          { t: 1.5, text: "Tool returns a massive stack trace, flooding the single context window.", packets: [{ edge: "m-t", rev: true, color: "var(--error)" }], ctx: { mono: 89 }, metrics: ["4.1s", "1", "1.5x"], status: "error", failNode: "mono" },
+          { t: 3.2, text: "Context Rot: Agent forgets original goal and hallucinates a broken patch.", packets: [{ edge: "u-m", rev: true, color: "var(--error)" }], ctx: { mono: 100 }, metrics: ["9.6s", "1", "2.1x"], status: "error", failNode: "mono" }
+        ]
+      },
+      orchestrator: {
+        nodes: [
+          { id: "user", label: "User", sub: "Task Request", x: 64, y: 118, kind: "io" },
+          { id: "lead", label: "Orchestrator", sub: "Plan & Synthesize", x: 240, y: 118, kind: "lead" },
+          { id: "w1", label: "Researcher", sub: "Clean Context", x: 470, y: 44, kind: "agent" },
+          { id: "w2", label: "Coder", sub: "Clean Context", x: 470, y: 118, kind: "agent" },
+          { id: "w3", label: "Verifier", sub: "Clean Context", x: 470, y: 192, kind: "agent" },
+          { id: "out", label: "Result", sub: "Final Output", x: 622, y: 118, kind: "io" }
+        ],
+        edges: [
+          { id: "u-l", from: "user", to: "lead" },
+          { id: "l-w1", from: "lead", to: "w1" },
+          { id: "l-w2", from: "lead", to: "w2" },
+          { id: "l-w3", from: "lead", to: "w3" },
+          { id: "w1-o", from: "w1", to: "out" },
+          { id: "w2-o", from: "w2", to: "out" },
+          { id: "w3-o", from: "w3", to: "out" }
+        ],
+        normal: [
+          { t: 0.0, text: "Orchestrator decomposes the task into 3 independent sub-tasks.", packets: [{ edge: "u-l", color: "var(--chart-1)" }], ctx: { lead: 20, w1: 0, w2: 0, w3: 0 }, metrics: ["0.5s", "1", "1.0x"], status: "active" },
+          { t: 1.4, text: "Fan-Out: 3 specialist workers run in parallel with isolated, clean contexts.", packets: [{ edge: "l-w1", color: "var(--chart-2)" }, { edge: "l-w2", color: "var(--chart-3)" }, { edge: "l-w3", color: "var(--chart-4)" }], ctx: { lead: 24, w1: 35, w2: 40, w3: 28 }, metrics: ["2.1s", "4", "2.8x"], status: "active" },
+          { t: 3.0, text: "Fan-In: Workers return compressed summaries, keeping total context crisp.", packets: [{ edge: "w1-o", color: "var(--success)" }, { edge: "w2-o", color: "var(--success)" }, { edge: "w3-o", color: "var(--success)" }], ctx: { lead: 38, w1: 35, w2: 40, w3: 28 }, metrics: ["3.9s", "4", "4.2x"], status: "ok" }
+        ],
+        failure: [
+          { t: 0.0, text: "Orchestrator fans out work to 3 isolated specialist workers.", packets: [{ edge: "l-w1", color: "var(--chart-2)" }, { edge: "l-w2", color: "var(--chart-3)" }, { edge: "l-w3", color: "var(--chart-4)" }], ctx: { lead: 24, w1: 30, w2: 35, w3: 25 }, metrics: ["1.4s", "4", "2.6x"], status: "active" },
+          { t: 1.6, text: "Failure Isolated: Coder worker times out; other workers stay unaffected.", packets: [{ edge: "l-w2", rev: true, color: "var(--error)" }], ctx: { lead: 28, w1: 35, w2: 100, w3: 28 }, metrics: ["2.9s", "4", "3.4x"], status: "error", failNode: "w2" },
+          { t: 3.2, text: "Recovery: Orchestrator spawns a fresh Coder retry and completes cleanly.", packets: [{ edge: "l-w2", color: "var(--warning)" }, { edge: "w1-o", color: "var(--success)" }, { edge: "w3-o", color: "var(--success)" }], ctx: { lead: 42, w1: 35, w2: 38, w3: 28 }, metrics: ["5.1s", "5", "5.1x"], status: "ok" }
+        ]
+      },
+      handoff: {
+        nodes: [
+          { id: "user", label: "User", sub: "Support Query", x: 70, y: 118, kind: "io" },
+          { id: "triage", label: "Triage Agent", sub: "Intent Router", x: 245, y: 118, kind: "lead" },
+          { id: "bill", label: "Billing Agent", sub: "Refund Tools", x: 445, y: 54, kind: "agent" },
+          { id: "tech", label: "Tech Agent", sub: "API Logs", x: 445, y: 182, kind: "agent" },
+          { id: "human", label: "Human Escalation", sub: "Approval Gate", x: 615, y: 118, kind: "io" }
+        ],
+        edges: [
+          { id: "u-tr", from: "user", to: "triage" },
+          { id: "tr-b", from: "triage", to: "bill" },
+          { id: "tr-t", from: "triage", to: "tech" },
+          { id: "b-t", from: "bill", to: "tech" },
+          { id: "t-h", from: "tech", to: "human" }
+        ],
+        normal: [
+          { t: 0.0, text: "Triage Agent classifies the user's request and routes control.", packets: [{ edge: "u-tr", color: "var(--chart-1)" }], ctx: { triage: 16, bill: 0, tech: 0 }, metrics: ["0.5s", "1", "1.0x"], status: "active" },
+          { t: 1.5, text: "Handoff 1: Triage transfers full control to Billing Agent (no central boss).", packets: [{ edge: "tr-b", color: "var(--chart-2)" }], ctx: { triage: 16, bill: 30, tech: 0 }, metrics: ["1.8s", "2", "1.7x"], status: "active" },
+          { t: 3.1, text: "Handoff 2: Billing spots a webhook bug and hands off directly to Tech Agent.", packets: [{ edge: "b-t", color: "var(--success)" }], ctx: { triage: 16, bill: 30, tech: 34 }, metrics: ["3.4s", "3", "2.4x"], status: "ok" }
+        ],
+        failure: [
+          { t: 0.0, text: "Triage routes an ambiguous refund + auth issue to Billing Agent.", packets: [{ edge: "tr-b", color: "var(--chart-2)" }], ctx: { triage: 16, bill: 32, tech: 0 }, metrics: ["1.1s", "2", "1.5x"], status: "active" },
+          { t: 1.6, text: "Ping-Pong Risk: Billing & Tech bounce the ticket; hop counter detects loop.", packets: [{ edge: "b-t", color: "var(--error)" }, { edge: "b-t", rev: true, color: "var(--error)" }], ctx: { triage: 16, bill: 58, tech: 62 }, metrics: ["3.8s", "3", "3.2x"], status: "error", failNode: "tech" },
+          { t: 3.3, text: "Guardrail: Max-hop limit triggers Human-in-the-Loop escalation safely.", packets: [{ edge: "t-h", color: "var(--warning)" }], ctx: { triage: 16, bill: 58, tech: 62 }, metrics: ["4.4s", "3", "3.4x"], status: "warn" }
+        ]
+      },
+      evaluator: {
+        nodes: [
+          { id: "user", label: "Spec", sub: "Requirements", x: 75, y: 118, kind: "io" },
+          { id: "gen", label: "Generator", sub: "Drafts Solution", x: 265, y: 118, kind: "agent" },
+          { id: "eval", label: "Evaluator", sub: "Tests & Critique", x: 465, y: 118, kind: "lead" },
+          { id: "out", label: "Verified", sub: "Meets Rubric", x: 620, y: 118, kind: "io" }
+        ],
+        edges: [
+          { id: "u-g", from: "user", to: "gen" },
+          { id: "g-e", from: "gen", to: "eval", curve: -34 },
+          { id: "e-g", from: "eval", to: "gen", curve: 34 },
+          { id: "e-o", from: "eval", to: "out" }
+        ],
+        normal: [
+          { t: 0.0, text: "Generator produces v1 draft from the user's specification.", packets: [{ edge: "u-g", color: "var(--chart-1)" }], ctx: { gen: 28, eval: 0 }, metrics: ["1.2s", "1", "1.0x"], status: "active" },
+          { t: 1.5, text: "Evaluator runs rubric checks and rejects v1 with specific diff feedback.", packets: [{ edge: "g-e", color: "var(--chart-2)" }, { edge: "e-g", color: "var(--warning)" }], ctx: { gen: 44, eval: 32 }, metrics: ["3.4s", "2", "2.3x"], status: "warn" },
+          { t: 3.1, text: "Generator fixes edge cases in v2; Evaluator verifies and approves output.", packets: [{ edge: "g-e", color: "var(--chart-2)" }, { edge: "e-o", color: "var(--success)" }], ctx: { gen: 56, eval: 45 }, metrics: ["5.6s", "2", "3.5x"], status: "ok" }
+        ],
+        failure: [
+          { t: 0.0, text: "Generator drafts v1; Evaluator rejects due to missing test coverage.", packets: [{ edge: "g-e", color: "var(--chart-2)" }, { edge: "e-g", color: "var(--error)" }], ctx: { gen: 45, eval: 40 }, metrics: ["2.8s", "2", "2.4x"], status: "warn" },
+          { t: 1.6, text: "Loop Detected: 3 consecutive rejections with no quality score improvement.", packets: [{ edge: "g-e", color: "var(--error)" }, { edge: "e-g", color: "var(--error)" }], ctx: { gen: 82, eval: 76 }, metrics: ["8.5s", "2", "6.2x"], status: "error", failNode: "eval" },
+          { t: 3.2, text: "Circuit Breaker: Token budget cap halts loop and returns best-so-far draft.", packets: [{ edge: "e-o", color: "var(--warning)" }], ctx: { gen: 82, eval: 76 }, metrics: ["8.9s", "2", "6.2x"], status: "warn" }
+        ]
+      }
+    };
+
+    let mode = "orchestrator";
+    let failMode = false;
+    let rafId = null;
+    let startTime = 0;
+
+    const edgesLayer = document.getElementById("edges-layer");
+    const packetsLayer = document.getElementById("packets-layer");
+    const nodesLayer = document.getElementById("nodes-layer");
+    const narrationEl = document.getElementById("narration");
+    const statusDot = document.getElementById("status-dot");
+    const mTime = document.getElementById("m-time");
+    const mCtx = document.getElementById("m-ctx");
+    const mTok = document.getElementById("m-tok");
+    const btnFail = document.getElementById("btn-fail");
+    const btnRun = document.getElementById("btn-run");
+
+    function el(tag, attrs = {}) {
+      const n = document.createElementNS(SVG_NS, tag);
+      for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+      return n;
+    }
+    function edgePathD(a, b, curve = 0) {
+      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 + curve;
+      return `M ${a.x} ${a.y} Q ${mx} ${my} ${b.x} ${b.y}`;
+    }
+    function pointOnQuad(a, b, curve, t) {
+      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 + curve, mt = 1 - t;
+      return { x: mt*mt*a.x + 2*mt*t*mx + t*t*b.x, y: mt*mt*a.y + 2*mt*t*my + t*t*b.y };
+    }
+    function updateTabs() {
+      document.querySelectorAll("[data-mode]").forEach(b => {
+        b.className = b.dataset.mode === mode ? "active" : "";
+      });
+      btnFail.className = failMode ? "fail-on" : "fail-off";
+      btnFail.textContent = failMode ? "Failure: ON" : "Inject Failure";
+    }
+    function renderStatic() {
+      const topo = TOPOLOGIES[mode];
+      const byId = Object.fromEntries(topo.nodes.map(n => [n.id, n]));
+      edgesLayer.innerHTML = "";
+      nodesLayer.innerHTML = "";
+      packetsLayer.innerHTML = "";
+
+      topo.edges.forEach(e => {
+        edgesLayer.appendChild(el("path", {
+          d: edgePathD(byId[e.from], byId[e.to], e.curve || 0),
+          fill: "none", stroke: "var(--border)", "stroke-width": "2",
+          "stroke-dasharray": e.curve ? "4 3" : "none"
+        }));
+      });
+
+      topo.nodes.forEach(n => {
+        const g = el("g", { id: `node-${n.id}`, transform: `translate(${n.x}, ${n.y})` });
+        const w = n.kind === "io" ? 96 : 128, h = n.kind === "io" ? 48 : 58;
+        g.appendChild(el("rect", {
+          class: "node-box", x: -w/2, y: -h/2, width: w, height: h, rx: 10,
+          fill: "var(--card)", stroke: n.kind === "lead" ? "var(--primary)" : "var(--border)",
+          "stroke-width": n.kind === "lead" ? "2" : "1.5"
+        }));
+        const title = el("text", { x: 0, y: n.kind === "io" ? -2 : -7, "text-anchor": "middle", fill: "var(--fg)", "font-size": "12", "font-weight": "600" });
+        title.textContent = n.label;
+        g.appendChild(title);
+        const sub = el("text", { x: 0, y: n.kind === "io" ? 14 : 9, "text-anchor": "middle", fill: "var(--muted)", "font-size": "12" });
+        sub.textContent = n.sub;
+        g.appendChild(sub);
+
+        if (n.kind === "agent" || n.kind === "lead") {
+          g.appendChild(el("rect", { x: -46, y: 17, width: 92, height: 5, rx: 2.5, fill: "var(--border)" }));
+          g.appendChild(el("rect", { id: `ctx-${n.id}`, x: -46, y: 17, width: 0, height: 5, rx: 2.5, fill: "var(--chart-1)" }));
+        }
+        nodesLayer.appendChild(g);
+      });
+    }
+    function runAnimation() {
+      if (rafId) cancelAnimationFrame(rafId);
+      updateTabs();
+      renderStatic();
+      const topo = TOPOLOGIES[mode];
+      const byId = Object.fromEntries(topo.nodes.map(n => [n.id, n]));
+      const edgeById = Object.fromEntries(topo.edges.map(e => [e.id, e]));
+      const steps = failMode ? topo.failure : topo.normal;
+      const totalDur = steps[steps.length - 1].t + 1.8;
+      startTime = performance.now();
+
+      function tick(now) {
+        const elapsed = (now - startTime) / 1000;
+        let current = steps[0], stepIdx = 0;
+        for (let i = 0; i < steps.length; i++) {
+          if (elapsed >= steps[i].t) { current = steps[i]; stepIdx = i; }
+        }
+        const nextT = stepIdx < steps.length - 1 ? steps[stepIdx + 1].t : totalDur;
+        const progress = Math.min(1, Math.max(0, (elapsed - current.t) / Math.max(0.6, nextT - current.t)));
+
+        narrationEl.textContent = current.text;
+        mTime.textContent = current.metrics[0];
+        mCtx.textContent = current.metrics[1];
+        mTok.textContent = current.metrics[2];
+        const statusColors = { active: "var(--primary)", ok: "var(--success)", warn: "var(--warning)", error: "var(--error)" };
+        statusDot.style.background = statusColors[current.status] || "var(--primary)";
+
+        topo.nodes.forEach(n => {
+          const box = document.querySelector(`#node-${n.id} .node-box`);
+          if (box) {
+            box.setAttribute("stroke", current.failNode === n.id ? "var(--error)" : (n.kind === "lead" ? "var(--primary)" : "var(--border)"));
+            box.setAttribute("stroke-width", current.failNode === n.id ? "2.5" : (n.kind === "lead" ? "2" : "1.5"));
+          }
+          const bar = document.getElementById(`ctx-${n.id}`);
+          if (bar && current.ctx && current.ctx[n.id] !== undefined) {
+            const pct = current.ctx[n.id];
+            bar.setAttribute("width", String((92 * pct) / 100));
+            bar.setAttribute("fill", pct >= 85 ? "var(--error)" : pct >= 60 ? "var(--warning)" : "var(--success)");
+          }
+        });
+
+        packetsLayer.innerHTML = "";
+        (current.packets || []).forEach(p => {
+          const e = edgeById[p.edge];
+          if (!e) return;
+          const pt = pointOnQuad(byId[e.from], byId[e.to], e.curve || 0, p.rev ? 1 - progress : progress);
+          packetsLayer.appendChild(el("circle", { cx: pt.x, cy: pt.y, r: 5.5, fill: p.color, stroke: "#ffffff", "stroke-width": "1.5" }));
+        });
+        if (elapsed < totalDur) rafId = requestAnimationFrame(tick);
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+
+    document.querySelectorAll("[data-mode]").forEach(b => b.addEventListener("click", () => { mode = b.dataset.mode; runAnimation(); }));
+    btnFail.addEventListener("click", () => { failMode = !failMode; runAnimation(); });
+    btnRun.addEventListener("click", runAnimation);
+    runAnimation();
+  </script>
+</body>
+</html>

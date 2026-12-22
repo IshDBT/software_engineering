@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Multi-Agent Internals — State & Information Sharing Simulator</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --card: #f8fafc;
+      --card-inner: #ffffff;
+      --border: #e2e8f0;
+      --fg: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-fg: #ffffff;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+      --chart-1: #2563eb;
+      --chart-2: #7c3aed;
+      --chart-3: #0891b2;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 12px 14px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      color: var(--fg);
+      background: var(--bg);
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    button {
+      font: inherit;
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card-inner);
+      color: var(--fg);
+      cursor: pointer;
+      transition: opacity 0.15s, background 0.15s;
+    }
+    button:hover { opacity: 0.88; }
+    button.active {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+    .stage-wrap { width: 100%; overflow-x: auto; margin-bottom: 10px; }
+    svg { width: 100%; min-width: 520px; height: auto; display: block; user-select: none; }
+    .footer {
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .narration-wrap { display: flex; align-items: center; gap: 8px; flex: 1 1 320px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .metrics {
+      display: flex;
+      gap: 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--muted);
+    }
+    .metrics strong { color: var(--fg); }
+    .payload {
+      padding: 7px 10px;
+      border-radius: 6px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: var(--fg);
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div class="btn-group" role="tablist" aria-label="Information sharing mechanism">
+      <button data-mode="transcript">1. Full Transcript Copy</button>
+      <button data-mode="blackboard">2. Shared State (Blackboard)</button>
+      <button data-mode="reference">3. Pass-by-Reference (Git/Files)</button>
+    </div>
+    <button id="btn-replay" class="active">Replay</button>
+  </div>
+
+  <div class="stage-wrap">
+    <svg id="stage" viewBox="0 0 680 228" role="img" aria-label="Internal data flow between agents and runtime">
+      <g id="edges-layer"></g>
+      <g id="packets-layer"></g>
+      <g id="nodes-layer"></g>
+    </svg>
+  </div>
+
+  <div class="footer">
+    <div class="row">
+      <div class="narration-wrap">
+        <span id="status-dot" class="dot"></span>
+        <span id="narration"></span>
+      </div>
+      <div class="metrics">
+        <span>Prompt Size: <strong id="m-tokens">0 tok</strong></span>
+        <span>Noise: <strong id="m-noise">Low</strong></span>
+      </div>
+    </div>
+    <div id="wire-payload" class="payload"></div>
+  </div>
+
+  <script>
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    const MODES = {
+      transcript: {
+        nodes: [
+          { id: "a1", label: "Agent A (Coder)", sub: "Stateless LLM Loop", x: 115, y: 76, kind: "agent" },
+          { id: "rt", label: "Runtime Harness", sub: "Concatenates messages[]", x: 340, y: 174, kind: "runtime" },
+          { id: "a2", label: "Agent B (Reviewer)", sub: "Stateless LLM Loop", x: 565, y: 76, kind: "agent" }
+        ],
+        edges: [
+          { id: "a1-rt", from: "a1", to: "rt" },
+          { id: "rt-a2", from: "rt", to: "a2" },
+          { id: "a1-a2", from: "a1", to: "a2", dashed: true }
+        ],
+        steps: [
+          { t: 0.0, text: "Agent A finishes its while-loop: 12 tool calls + full build logs live in its messages[] array.", packets: [{ edge: "a1-rt", color: "var(--chart-1)", r: 6 }], tokens: "18,400 tok", noise: "High", status: "warn", payload: 'AgentA.messages = [sys, user, tool_call_1..12, raw_stdout(14KB), final_reply]' },
+          { t: 1.8, text: "Runtime copies the ENTIRE raw transcript into Agent B's next LLM HTTP request.", packets: [{ edge: "rt-a2", color: "var(--error)", r: 8.5 }], tokens: "24,900 tok", noise: "Severe", status: "error", payload: 'POST /v1/messages { model: "B", messages: [...ALL_18400_TOKENS_FROM_A] }' },
+          { t: 3.6, text: "Result: Token cost grows quadratically (O(N^2)) and Agent B gets distracted by A's old errors.", packets: [{ edge: "a1-a2", color: "var(--error)", r: 7 }], tokens: "24,900 tok", noise: "Severe", status: "error", payload: 'Context Bloat: 82% of Agent B input tokens are stale tool logs from Agent A' }
+        ]
+      },
+      blackboard: {
+        nodes: [
+          { id: "a1", label: "Agent A (Coder)", sub: "Stateless LLM Loop", x: 110, y: 66, kind: "agent" },
+          { id: "bb", label: "Shared State Store", sub: "Typed JSON / Blackboard", x: 340, y: 66, kind: "store" },
+          { id: "rt", label: "Runtime Scheduler", sub: "Reads/Writes Checkpoints", x: 340, y: 178, kind: "runtime" },
+          { id: "a2", label: "Agent B (Reviewer)", sub: "Stateless LLM Loop", x: 570, y: 66, kind: "agent" }
+        ],
+        edges: [
+          { id: "a1-bb", from: "a1", to: "bb" },
+          { id: "bb-rt", from: "bb", to: "rt" },
+          { id: "rt-a2", from: "rt", to: "a2" },
+          { id: "bb-a2", from: "bb", to: "a2", dashed: true }
+        ],
+        steps: [
+          { t: 0.0, text: "Agent A outputs a strict typed JSON delta; its messy internal scratchpad is discarded.", packets: [{ edge: "a1-bb", color: "var(--chart-2)", r: 5.5 }], tokens: "1,200 tok", noise: "Low", status: "active", payload: 'State.patch({ changed_files: ["auth.dart"], status: "ready_for_qa", summary: "..." })' },
+          { t: 1.8, text: "Runtime persists a durable checkpoint and slices ONLY the keys Agent B needs.", packets: [{ edge: "bb-rt", color: "var(--primary)", r: 5.5 }], tokens: "1,450 tok", noise: "Low", status: "active", payload: 'Checkpoint #14 saved -> Projecting slice { spec, changed_files } for Agent B' },
+          { t: 3.6, text: "Agent B wakes up with a clean, schema-validated prompt — zero transcript bloat.", packets: [{ edge: "rt-a2", color: "var(--success)", r: 5.5 }, { edge: "bb-a2", color: "var(--success)", r: 4.5 }], tokens: "1,450 tok", noise: "Minimal", status: "ok", payload: 'POST /v1/messages { system: "QA", user: JSON.stringify(stateSlice) } // 94% smaller' }
+        ]
+      },
+      reference: {
+        nodes: [
+          { id: "a1", label: "Agent A (Designer)", sub: "Writes Spec File", x: 110, y: 66, kind: "agent" },
+          { id: "fs", label: "Artifact / Git Store", sub: "docs/specs/ + Branch Diff", x: 340, y: 178, kind: "store" },
+          { id: "rt", label: "Orchestrator", sub: "Passes Tiny URI Pointer", x: 340, y: 66, kind: "runtime" },
+          { id: "a2", label: "Agent B (Coder)", sub: "Pulls On-Demand via Tool", x: 570, y: 66, kind: "agent" }
+        ],
+        edges: [
+          { id: "a1-fs", from: "a1", to: "fs" },
+          { id: "a1-rt", from: "a1", to: "rt" },
+          { id: "rt-a2", from: "rt", to: "a2" },
+          { id: "fs-a2", from: "fs", to: "a2", dashed: true }
+        ],
+        steps: [
+          { t: 0.0, text: "Agent A writes the heavy 12KB design spec directly to disk/Git (outside LLM context).", packets: [{ edge: "a1-fs", color: "var(--chart-3)", r: 6.5 }], tokens: "180 tok", noise: "None", status: "active", payload: 'write_file("docs/specs/auth-design.md", 12_400_bytes) -> commit sha: 9f3a1c' },
+          { t: 1.8, text: "Orchestrator passes only a tiny pointer (path + SHA + 2-line summary) to Agent B.", packets: [{ edge: "a1-rt", color: "var(--primary)", r: 4.5 }, { edge: "rt-a2", color: "var(--primary)", r: 4.5 }], tokens: "240 tok", noise: "None", status: "active", payload: '{ task: "implement_auth", spec_ref: "docs/specs/auth-design.md@9f3a1c" }' },
+          { t: 3.6, text: "Agent B uses read_file() to pull only the exact sections it needs — scales to huge repos!", packets: [{ edge: "fs-a2", color: "var(--success)", r: 5 }], tokens: "920 tok", noise: "Minimal", status: "ok", payload: 'AgentB -> read_file("docs/specs/auth-design.md", lines: 40..95) // Lazy load!' }
+        ]
+      }
+    };
+
+    let mode = "reference", rafId = null, startTime = 0;
+    const edgesLayer = document.getElementById("edges-layer");
+    const packetsLayer = document.getElementById("packets-layer");
+    const nodesLayer = document.getElementById("nodes-layer");
+    const narrationEl = document.getElementById("narration");
+    const wireEl = document.getElementById("wire-payload");
+    const statusDot = document.getElementById("status-dot");
+    const mTokens = document.getElementById("m-tokens");
+    const mNoise = document.getElementById("m-noise");
+
+    function el(tag, attrs = {}) {
+      const n = document.createElementNS(SVG_NS, tag);
+      for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+      return n;
+    }
+    function updateTabs() {
+      document.querySelectorAll("[data-mode]").forEach(b => b.className = b.dataset.mode === mode ? "active" : "");
+    }
+    function renderStatic() {
+      const m = MODES[mode], byId = Object.fromEntries(m.nodes.map(n => [n.id, n]));
+      edgesLayer.innerHTML = ""; nodesLayer.innerHTML = ""; packetsLayer.innerHTML = "";
+      m.edges.forEach(e => {
+        const a = byId[e.from], b = byId[e.to];
+        edgesLayer.appendChild(el("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: "var(--border)", "stroke-width": "2", "stroke-dasharray": e.dashed ? "5 4" : "none" }));
+      });
+      m.nodes.forEach(n => {
+        const g = el("g", { transform: `translate(${n.x}, ${n.y})` });
+        const stroke = n.kind === "store" ? "var(--chart-3)" : n.kind === "runtime" ? "var(--primary)" : "var(--border)";
+        g.appendChild(el("rect", { x: -83, y: -29, width: 166, height: 58, rx: 10, fill: "var(--card)", stroke, "stroke-width": n.kind === "agent" ? "1.5" : "2" }));
+        const t1 = el("text", { x: 0, y: -4, "text-anchor": "middle", fill: "var(--fg)", "font-size": "12", "font-weight": "600" });
+        t1.textContent = n.label; g.appendChild(t1);
+        const t2 = el("text", { x: 0, y: 14, "text-anchor": "middle", fill: "var(--muted)", "font-size": "12" });
+        t2.textContent = n.sub; g.appendChild(t2);
+        nodesLayer.appendChild(g);
+      });
+    }
+    function runAnimation() {
+      if (rafId) cancelAnimationFrame(rafId);
+      updateTabs(); renderStatic();
+      const m = MODES[mode], byId = Object.fromEntries(m.nodes.map(n => [n.id, n])), edgeById = Object.fromEntries(m.edges.map(e => [e.id, e]));
+      const steps = m.steps, totalDur = steps[steps.length - 1].t + 2.0;
+      startTime = performance.now();
+      function tick(now) {
+        const elapsed = (now - startTime) / 1000;
+        let current = steps[0], idx = 0;
+        for (let i = 0; i < steps.length; i++) { if (elapsed >= steps[i].t) { current = steps[i]; idx = i; } }
+        const nextT = idx < steps.length - 1 ? steps[idx + 1].t : totalDur;
+        const prog = Math.min(1, Math.max(0, (elapsed - current.t) / Math.max(0.7, nextT - current.t)));
+        narrationEl.textContent = current.text;
+        wireEl.textContent = current.payload;
+        mTokens.textContent = current.tokens;
+        mNoise.textContent = current.noise;
+        const colors = { active: "var(--primary)", ok: "var(--success)", warn: "var(--warning)", error: "var(--error)" };
+        statusDot.style.background = colors[current.status] || "var(--primary)";
+        packetsLayer.innerHTML = "";
+        (current.packets || []).forEach(p => {
+          const e = edgeById[p.edge]; if (!e) return;
+          const a = byId[e.from], b = byId[e.to];
+          packetsLayer.appendChild(el("circle", { cx: a.x + (b.x - a.x)*prog, cy: a.y + (b.y - a.y)*prog, r: p.r || 6, fill: p.color, stroke: "#ffffff", "stroke-width": "1.5" }));
+        });
+        if (elapsed < totalDur) rafId = requestAnimationFrame(tick);
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+    document.querySelectorAll("[data-mode]").forEach(b => b.addEventListener("click", () => { mode = b.dataset.mode; runAnimation(); }));
+    document.getElementById("btn-replay").addEventListener("click", runAnimation);
+    runAnimation();
+  </script>
+</body>
+</html>
