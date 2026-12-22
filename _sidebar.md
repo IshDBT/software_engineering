@@ -2,6 +2,7 @@
 
 - **Software Engineering**
   - [Overview](/software-engineering/README.md)
+  - [DDD, API-First, BDD & TDD](/software-engineering/ddd-api-first-bdd-tdd.md)
   - [Domain DORA Metrics & Matrix](/software-engineering/dora-metrics-matrix.md)
 
 - **AI & Agentic Development**

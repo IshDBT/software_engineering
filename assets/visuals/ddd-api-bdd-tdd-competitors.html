@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Competing Methodologies by Layer</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --card: #f8fafc;
+      --card-inner: #ffffff;
+      --border: #e2e8f0;
+      --fg: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-fg: #ffffff;
+      --success: #16a34a;
+      --error: #dc2626;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 12px 14px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      color: var(--fg);
+      background: var(--bg);
+      user-select: none;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 5px; }
+    button {
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card-inner);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    button:hover { color: var(--fg); border-color: #cbd5e1; }
+    button.active { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+    .question { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 640px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+    }
+    .card.featured {
+      background: #ffffff;
+      border: 2px solid var(--primary);
+    }
+    .card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .card-title { font-weight: 700; color: var(--fg); font-size: 12.5px; }
+    .pill {
+      flex-shrink: 0;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 10.5px;
+      font-weight: 700;
+      background: #e2e8f0;
+      color: #475569;
+    }
+    .pill.featured { background: #dbeafe; color: var(--primary); }
+    .idea { margin: 6px 0 0; color: var(--muted); line-height: 1.45; }
+    .meta {
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      line-height: 1.4;
+    }
+    .win { color: var(--success); font-weight: 700; }
+    .risk { color: var(--error); font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div class="btn-group" id="tabs">
+      <button data-layer="l1">1. Architecture (DDD)</button>
+      <button data-layer="l2">2. Interface (API-First)</button>
+      <button data-layer="l3">3. Behavior (BDD)</button>
+      <button data-layer="l4">4. Coding (TDD)</button>
+    </div>
+    <span id="layerQuestion" class="question"></span>
+  </div>
+  <div id="grid" class="grid"></div>
+
+  <script>
+    const LAYERS = {
+      l1: {
+        question: 'Decision: How do we model the business?',
+        options: [
+          {
+            name: 'Domain-Driven Design (DDD)',
+            tag: 'Featured',
+            highlight: true,
+            idea: 'Model code around business domains, Bounded Contexts, and Ubiquitous Language.',
+            win: 'Complex, evolving business rules across multiple teams.',
+            risk: 'Heavy overhead for simple apps.'
+          },
+          {
+            name: 'Data-Driven / CRUD-First',
+            tag: 'Competitor',
+            highlight: false,
+            idea: 'Design database tables first, then wrap them in Create, Read, Update, Delete (CRUD) endpoints.',
+            win: 'Simple admin panels, dashboards, fast prototypes.',
+            risk: 'Turns into a tangled "Big Ball of Mud" as rules grow.'
+          },
+          {
+            name: 'Transaction Script',
+            tag: 'Competitor',
+            highlight: false,
+            idea: 'Write one procedural function per user action (e.g., placeOrder()) with direct database calls.',
+            win: 'Small services with straightforward step-by-step workflows.',
+            risk: 'Duplicated business logic across scripts at scale.'
+          }
+        ]
+      },
+      l2: {
+        question: 'Decision: How do systems agree on data?',
+        options: [
+          {
+            name: 'API-First (Contract-First)',
+            tag: 'Featured',
+            highlight: true,
+            idea: 'Design & review the Application Programming Interface (API) schema before writing backend code.',
+            win: 'Parallel Web/Mobile/Backend teams & public APIs.',
+            risk: 'Upfront schema design time before coding starts.'
+          },
+          {
+            name: 'Code-First',
+            tag: 'Competitor',
+            highlight: false,
+            idea: 'Write backend code first, then auto-generate API docs (e.g., Swagger/OpenAPI) from code.',
+            win: 'Solo developers or small internal apps moving fast.',
+            risk: 'Frontend waits on backend; awkward, code-leaking APIs.'
+          },
+          {
+            name: 'UI-First / Shared Database',
+            tag: 'Competitor',
+            highlight: false,
+            idea: 'Build User Interface (UI) screens first and tailor endpoints, or share one database directly.',
+            win: 'Design-heavy prototypes or tiny single-team monoliths.',
+            risk: 'Tight coupling—changing one table or screen breaks others.'
+          }
+        ]
+      },
+      l3: {
+        question: 'Decision: How do we verify user requirements?',
+        options: [
+          {
+            name: 'Behavior-Driven Dev (BDD)',
+            tag: 'Featured',
+            highlight: true,
+            idea: 'Business, Quality Assurance (QA), and Devs write executable Given/When/Then scenarios.',
+            win: 'Regulated or customer-critical workflows with high misalignment risk.',
+            risk: 'Maintenance drag if non-devs never read the specs.'
+          },
+          {
+            name: 'Acceptance TDD (ATDD)',
+            tag: 'Competitor',
+            highlight: false,
+            idea: 'Close cousin to BDD: stakeholders & devs write table-driven automated acceptance tests upfront.',
+            win: 'Data-heavy rules (pricing tables, eligibility matrices).',
+            risk: 'Less narrative clarity than BDD for end-to-end journeys.'
+          },
+          {
+            name: 'PRD Spec + Manual QA',
+            tag: 'Competitor',
+            highlight: false,
+            idea: 'Product writes a Product Requirements Document (PRD); devs build it; QA tests manually.',
+            win: 'Fast-changing early startups or visual/exploratory features.',
+            risk: 'Bugs and misunderstandings discovered late & expensively.'
+          }
+        ]
+      },
+      l4: {
+        question: 'Decision: How do developers write & test code?',
+        options: [
+          {
+            name: 'Test-Driven Dev (TDD)',
+            tag: 'Featured',
+            highlight: true,
+            idea: 'Write a failing unit test FIRST, then minimal code to pass, then refactor (Red → Green → Refactor).',
+            win: 'Tricky algorithms, financial math, core domain logic.',
+            risk: 'Slower initial spike if requirements are still vague.'
+          },
+          {
+            name: 'Test-After Development (TAD)',
+            tag: 'Competitor',
+            highlight: false,
+            idea: 'Write the production code first, then add automated unit tests afterward.',
+            win: 'Most day-to-day feature work where design is already clear.',
+            risk: 'Tests get skipped under deadline pressure or mirror buggy code.'
+          },
+          {
+            name: 'Property-Based / Code-and-Fix',
+            tag: 'Competitor',
+            highlight: false,
+            idea: 'Either test invariants with 1,000s of random inputs (Property-Based) or test manually (Code-and-Fix).',
+            win: 'Property-Based: parsers/protocols. Code-and-Fix: 1-day hackathons.',
+            risk: 'Code-and-Fix creates severe technical debt in real products.'
+          }
+        ]
+      }
+    };
+
+    let current = 'l1';
+    const grid = document.getElementById('grid');
+    const qEl = document.getElementById('layerQuestion');
+
+    function render() {
+      document.querySelectorAll('#tabs button').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.layer === current);
+      });
+      const layer = LAYERS[current];
+      qEl.textContent = layer.question;
+      grid.innerHTML = '';
+      layer.options.forEach(opt => {
+        const card = document.createElement('div');
+        card.className = 'card' + (opt.highlight ? ' featured' : '');
+        card.innerHTML = `
+          <div>
+            <div class="card-head">
+              <span class="card-title">${opt.name}</span>
+              <span class="pill ${opt.highlight ? 'featured' : ''}">${opt.tag}</span>
+            </div>
+            <p class="idea">${opt.idea}</p>
+          </div>
+          <div class="meta">
+            <div><span class="win">Best for:</span> ${opt.win}</div>
+            <div><span class="risk">Watch out:</span> ${opt.risk}</div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    document.querySelectorAll('#tabs button').forEach(btn => {
+      btn.addEventListener('click', () => { current = btn.dataset.layer; render(); });
+    });
+    render();
+  </script>
+</body>
+</html>

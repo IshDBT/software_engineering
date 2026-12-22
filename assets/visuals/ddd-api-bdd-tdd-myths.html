@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Common Misconceptions — Myth vs. Reality</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --card: #f8fafc;
+      --card-inner: #ffffff;
+      --border: #e2e8f0;
+      --fg: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-fg: #ffffff;
+      --success: #16a34a;
+      --error: #dc2626;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 12px 14px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      color: var(--fg);
+      background: var(--bg);
+      user-select: none;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 5px; }
+    button.tab {
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card-inner);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    button.tab:hover { color: var(--fg); border-color: #cbd5e1; }
+    button.tab.active { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+    button.flip-all {
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card-inner);
+      color: var(--fg);
+      cursor: pointer;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 640px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      text-align: left;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 145px;
+      font: inherit;
+      font-size: 12px;
+      transition: border-color 0.15s;
+    }
+    .card:hover { border-color: var(--error); }
+    .card.flipped {
+      background: #ffffff;
+      border: 2px solid var(--success);
+    }
+    .tag {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+    .tag.myth { background: #fee2e2; color: var(--error); }
+    .tag.reality { background: #dcfce7; color: var(--success); }
+    .body-text { margin: 8px 0 0; line-height: 1.45; color: var(--fg); }
+    .hint { font-size: 11px; color: var(--primary); font-weight: 600; }
+    .card.flipped .hint { color: var(--muted); font-weight: 500; }
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 10px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div class="btn-group" id="tabs">
+      <button class="tab" data-cat="ddd">DDD</button>
+      <button class="tab" data-cat="api">API-First</button>
+      <button class="tab" data-cat="bdd">BDD</button>
+      <button class="tab" data-cat="tdd">TDD</button>
+    </div>
+    <button id="revealAll" class="flip-all">Flip All Cards</button>
+  </div>
+  <div id="cards" class="grid"></div>
+  <div class="footer">
+    <span>Click any card to bust the myth</span>
+    <span id="counter">0/3 busted</span>
+  </div>
+
+  <script>
+    const DATA = {
+      ddd: [
+        { myth: '"DDD means microservices."', reality: 'False! A clean Modular Monolith can be 100% Domain-Driven Design (DDD). Bounded Contexts are logical boundaries first, not servers.' },
+        { myth: '"DDD is just Entities, Repositories & folders."', reality: 'That is only tactical patterns. Real DDD starts with Strategic Design: Ubiquitous Language & Subdomains.' },
+        { myth: '"Use DDD on every project."', reality: 'Overkill for simple Create, Read, Update, Delete (CRUD) apps! Save full DDD for your Core Domain where complex rules live.' }
+      ],
+      api: [
+        { myth: '"API-First = generate Swagger docs from code."', reality: 'That is Code-First! API-First writes and reviews the OpenAPI/Protobuf contract BEFORE writing backend code.' },
+        { myth: '"The contract is frozen forever on Day 1."', reality: 'APIs evolve! API-First simply means you review & version contract changes deliberately before breaking consumers.' },
+        { myth: '"API-First only means REST & JSON."', reality: 'It works for gRPC/Protobuf, GraphQL, and AsyncAPI (events/Kafka) — any shared contract between teams.' }
+      ],
+      bdd: [
+        { myth: '"BDD = using Cucumber / Gherkin."', reality: 'Tools are optional! BDD is the pre-coding conversation between Business, Quality Assurance (QA), and Developers ("Three Amigos").' },
+        { myth: '"Write click-by-click UI steps in Gherkin."', reality: 'Bad: "Click button #3, enter text". Good: describe business intent ("When the customer applies a promo code").' },
+        { myth: '"BDD replaces TDD and unit tests."', reality: 'They work together: BDD checks outer user behavior; TDD builds the inner code & edge cases fast.' }
+      ],
+      tdd: [
+        { myth: '"TDD is just about testing & 100% coverage."', reality: 'TDD is a DESIGN tool first. Writing the test first forces small, decoupled code — tests are the bonus safety net.' },
+        { myth: '"Write ALL tests up front before coding."', reality: 'No! That is waterfall testing. TDD writes ONE tiny failing test at a time, then makes it pass in minutes.' },
+        { myth: '"TDD doubles development time."', reality: 'Slightly slower on hour 1, much faster by week 3 — you stop burning days hunting regressions in production.' }
+      ]
+    };
+
+    const state = { cat: 'ddd', flipped: [false, false, false] };
+    const cardsEl = document.getElementById('cards');
+    const counterEl = document.getElementById('counter');
+    const revealAllBtn = document.getElementById('revealAll');
+
+    function render() {
+      document.querySelectorAll('#tabs button').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.cat === state.cat);
+      });
+      const items = DATA[state.cat];
+      const busted = state.flipped.filter(Boolean).length;
+      counterEl.textContent = `${busted}/${items.length} busted`;
+      revealAllBtn.textContent = busted === items.length ? 'Reset Cards' : 'Flip All Cards';
+
+      cardsEl.innerHTML = '';
+      items.forEach((item, idx) => {
+        const isFlipped = state.flipped[idx];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'card' + (isFlipped ? ' flipped' : '');
+        btn.innerHTML = isFlipped
+          ? `<div><span class="tag reality">✓ REALITY</span><p class="body-text">${item.reality}</p></div><span class="hint">Click to see myth ↺</span>`
+          : `<div><span class="tag myth">✗ MYTH #${idx + 1}</span><p class="body-text" style="font-weight:600;">${item.myth}</p></div><span class="hint">Click to bust →</span>`;
+        btn.addEventListener('click', () => {
+          state.flipped[idx] = !state.flipped[idx];
+          render();
+        });
+        cardsEl.appendChild(btn);
+      });
+    }
+
+    document.querySelectorAll('#tabs button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.cat = btn.dataset.cat;
+        state.flipped = [false, false, false];
+        render();
+      });
+    });
+
+    revealAllBtn.addEventListener('click', () => {
+      const allFlipped = state.flipped.every(Boolean);
+      state.flipped = [!allFlipped, !allFlipped, !allFlipped];
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
