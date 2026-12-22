@@ -10,6 +10,7 @@ A personal learning repository and engineering handbook for recording notes, arc
 
 | Section | Focus Area | Browse |
 | :--- | :--- | :--- |
+| **About Me** | Background, architecture leadership, career history & contact | [about.md](./about.md) |
 | **Systems Engineering** | Distributed systems, databases, networking, OS, cloud & SRE | [systems-engineering/](./systems-engineering/README.md) |
 | **AI & Agentic Development** | Multi-agent workflows, LLMs, context engineering, MCP, evals | [ai-and-agentic-dev/](./ai-and-agentic-dev/README.md) |
 | **Software Engineering** | Architecture, design patterns, testing, CI/CD, security, DevEx | [software-engineering/](./software-engineering/README.md) |

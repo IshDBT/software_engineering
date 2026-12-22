@@ -1,4 +1,5 @@
 - [Home](/)
+- [About Me](/about.md)
 
 - **Software Engineering**
   - [Overview](/software-engineering/README.md)
