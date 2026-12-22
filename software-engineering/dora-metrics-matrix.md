@@ -15,7 +15,7 @@ status: evergreen
 
 Engineering teams often argue *"shipping faster will break more things."* Without objective delivery metrics, organizations fall back on vanity metrics (lines of code, story points, utilization) that reward the wrong behaviors.
 
-**ELI12 Analogy — The Pizza Shop:**  
+**Mental Model — The Pizza Shop:**  
 Imagine a busy pizza shop (your software domain). If you pile up giant orders and bake once a month, ovens jam, pizzas burn, and fixing a burnt batch stops the whole kitchen. **Elite shops bake small slices constantly**—fast to deliver, rare to burn, and instant to swap if something goes wrong.
 
 ---

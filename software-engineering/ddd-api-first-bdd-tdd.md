@@ -13,7 +13,7 @@ status: evergreen
 
 ---
 
-## Context / The 30-Second Analogy (Explain Like I'm 12)
+## Context / The 30-Second Analogy
 
 Imagine opening a busy pizza shop. Without clear rules, cashiers invent menu names the kitchen doesn't understand, recipes randomly break, and deliveries arrive wrong.
 

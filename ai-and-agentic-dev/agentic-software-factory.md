@@ -21,7 +21,7 @@ status: evergreen
 
 Most ad-hoc AI coding fails at scale for three predictable reasons: **vague prompts**, **unbounded autonomy**, and **self-grading**.
 
-**ELI12 Analogy — The Custom House Construction Site:**  
+**Mental Model — The Custom House Construction Site:**  
 Imagine hiring one person to design your house, build the walls, install the security locks, *and* sign off on their own safety inspection—you'd end up with unlocked doors and crooked rooms. Instead, a real construction site makes the **owner sign the blueprints first (Gate 1)**, puts a **separate locksmith on the doors (Separation of Duties)**, brings in **independent city inspectors (QA, Accessibility, DoD)**, and hits an **emergency stop if a repair fails 3 times (Circuit Breaker)**.
 
 | Construction Site Story | Real Factory Component | What It Actually Enforces |
