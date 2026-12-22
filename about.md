@@ -12,7 +12,7 @@
   </div>
 </div>
 
-Pragmatic, commercially driven **Principal Software Engineer**, **Solutions Architect**, and **Engineering Leader** with **18+ years** of commercial experience delivering enterprise distributed architectures, high-throughput cloud backends, resilient data synchronisation engines, and cross-platform mobile platforms.
+**Principal Software Engineer**, **Solutions Architect**, and **Engineering Leader** with **18+ years** of commercial experience delivering enterprise distributed architectures, high-throughput cloud backends, resilient data synchronisation engines, and cross-platform mobile platforms.
 
 I operate across the complete software lifecycle—from autonomous 0-to-1 greenfield launches in no-PM environments to leading remote, cross-functional engineering teams (6–10 developers), executing legacy cloud modernisations (`-25%` maintenance overhead), auditing FinOps spend (`-20%`), and clearing `95%` of technical debt across a 23-project portfolio. I bridge executive business strategy and client pre-sales with hands-on technical execution, Gallup-certified developer coaching, and modern human-agent AI workflows (Claude Academy certified).
 
@@ -127,7 +127,7 @@ I operate across the complete software lifecycle—from autonomous 0-to-1 greenf
       <span class="about-role-title">Founder / Principal AI &amp; Software Architect</span>
       <span class="about-role-dates">2026 – Present</span>
     </div>
-    <div class="about-role-org"><strong>FotoGuider / Fotocraft</strong> (Personal R&amp;D Project) · Spain / Remote · <a href="#/AGENTIC_FACTORY">Read Factory Case Study</a></div>
+    <div class="about-role-org"><strong>TogCraft</strong> (Personal R&amp;D Project) · Spain / Remote · <a href="#/AGENTIC_FACTORY">Read Factory Case Study</a></div>
     <ul>
       <li><strong>Autonomous AI Software Development Factory:</strong> Architected a multi-agent SDLC factory (Flutter, Firebase, GitHub) transforming short product instructions into production-deployed features across a 7-phase lifecycle plus a fast-track lane (Track S) for small fixes.</li>
       <li><strong>Specialised Subagent Orchestration:</strong> Orchestrated 7 specialised AI subagents (Researcher, Feature Designer, Flutter/Web Developer, Firestore Security Rules Author, QA Test Engineer, WCAG Accessibility Auditor, and DoD/Security Reviewer) with model-tier routing and diff-scoped prompts.</li>
