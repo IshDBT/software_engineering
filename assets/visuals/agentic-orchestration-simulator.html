@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agentic Orchestration — Interactive Simulator</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --card: #f8fafc;
+      --card-inner: #ffffff;
+      --border: #e2e8f0;
+      --fg: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-fg: #ffffff;
+      --secondary: #e2e8f0;
+      --secondary-fg: #1e293b;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+      --error-soft: #fef2f2;
+      --chart-1: #2563eb;
+      --chart-2: #7c3aed;
+      --chart-3: #0891b2;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 12px 14px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      color: var(--fg);
+      background: var(--bg);
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    button {
+      font: inherit;
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card-inner);
+      color: var(--fg);
+      cursor: pointer;
+      transition: opacity 0.15s, background 0.15s, border-color 0.15s;
+    }
+    button:hover { opacity: 0.88; }
+    button.active {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+    button.primary-btn {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+    button.fail-on {
+      background: var(--error);
+      color: #ffffff;
+      border-color: var(--error);
+      font-weight: 600;
+    }
+    button.fail-off {
+      background: var(--error-soft);
+      color: #991b1b;
+      border-color: #fca5a5;
+      font-weight: 500;
+    }
+    .stage-wrap {
+      width: 100%;
+      overflow-x: auto;
+      margin-bottom: 10px;
+    }
+    svg#stage {
+      width: 100%;
+      min-width: 540px;
+      height: auto;
+      display: block;
+      user-select: none;
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(1); opacity: 0.75; }
+      100% { transform: scale(1.14); opacity: 0; }
+    }
+    .node-pulse {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pulseRing 1.2s ease-out infinite;
+    }
+    .footer-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .caption-wrap {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      flex: 1 1 320px;
+      min-width: 0;
+    }
+    .pill {
+      flex-shrink: 0;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 600;
+      font-size: 11px;
+      background: var(--secondary);
+      color: var(--secondary-fg);
+    }
+    .narration {
+      margin: 0;
+      line-height: 1.4;
+      color: var(--fg);
+    }
+    .metrics {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--muted);
+    }
+    .metrics strong {
+      color: var(--fg);
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div class="btn-group" role="tablist" aria-label="Orchestration Pattern">
+      <button id="mode-monolith" type="button">1. Monolith Prompt</button>
+      <button id="mode-orch" class="active" type="button">2. Orchestrator + Workers</button>
+      <button id="mode-eval" type="button">3. Evaluator + Human Gate</button>
+    </div>
+    <div class="btn-group">
+      <button id="btn-fault" class="fail-off" type="button" title="Simulate a flaky tool or unsafe command">⚡ Inject Failure</button>
+      <button id="btn-play" class="primary-btn" type="button">▶ Run</button>
+      <button id="btn-step" type="button">Step</button>
+    </div>
+  </div>
+
+  <div class="stage-wrap">
+    <svg id="stage" viewBox="0 0 720 232" aria-label="Agentic Orchestration Diagram">
+      <defs>
+        <marker id="arrow-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#64748b" opacity="0.55" />
+        </marker>
+        <marker id="arrow-active" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#2563eb" />
+        </marker>
+        <marker id="arrow-error" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#dc2626" />
+        </marker>
+        <marker id="arrow-success" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#16a34a" />
+        </marker>
+      </defs>
+      <g id="edges-layer"></g>
+      <g id="packets-layer"></g>
+      <g id="nodes-layer"></g>
+    </svg>
+  </div>
+
+  <div class="footer-bar">
+    <div class="caption-wrap">
+      <span id="status-pill" class="pill">READY</span>
+      <p id="narration" class="narration">
+        Incident: <strong>Checkout API 500s spiking</strong>. Press <strong>Run</strong> or <strong>Step</strong> to trace the execution.
+      </p>
+    </div>
+    <div class="metrics">
+      <span>Step: <strong id="m-step">0/4</strong></span>
+      <span>Calls: <strong id="m-calls">0</strong></span>
+      <span>Latency: <strong id="m-lat">0.0s</strong></span>
+    </div>
+  </div>
+
+  <script>
+    const SVG_NS = "http://www.w3.org/2000/svg";
+
+    const SCENARIOS = {
+      monolith: {
+        nodes: [
+          { id: "inc", x: 18, y: 86, w: 120, h: 58, title: "Incident Alert", sub: "500s on /pay" },
+          { id: "llm", x: 205, y: 74, w: 175, h: 82, title: "Single Giant LLM", sub: "Plans + All Tools" },
+          { id: "tools", x: 450, y: 26, w: 125, h: 178, title: "All Tools Dump", sub: "Logs · DB · Git · Ops" },
+          { id: "out", x: 612, y: 86, w: 94, h: 58, title: "Action", sub: "Deploy / Fix" }
+        ],
+        edges: [
+          { id: "e1", d: "M 138 115 L 202 115" },
+          { id: "e2", d: "M 380 96 C 415 96, 415 70, 447 70" },
+          { id: "e3", d: "M 447 150 C 415 150, 415 134, 383 134" },
+          { id: "e4", d: "M 380 115 C 480 218, 560 218, 659 147" }
+        ],
+        steps(fault) {
+          return [
+            {
+              activeNodes: { inc: "active", llm: "active" },
+              activeEdges: { e1: "active" },
+              packets: [{ edge: "e1", color: "#2563eb" }],
+              calls: 1, lat: 0.4, pill: "INTAKE", pillTone: "primary",
+              text: "Alert hits one overloaded prompt stuffed with 25 tool schemas and raw logs."
+            },
+            {
+              activeNodes: { llm: "active", tools: fault ? "error" : "active" },
+              activeEdges: { e2: fault ? "error" : "active" },
+              packets: [{ edge: "e2", color: fault ? "#dc2626" : "#2563eb" }],
+              calls: 3, lat: 3.1, pill: fault ? "TOOL ERR" : "SERIAL", pillTone: fault ? "error" : "warning",
+              text: fault
+                ? "DB tool times out! With no retry policy or isolation, error text pollutes the whole context window."
+                : "Model calls Logs, then DB, then Git one-by-one (serial latency adds up fast)."
+            },
+            {
+              activeNodes: { llm: fault ? "error" : "active", tools: fault ? "error" : "done" },
+              activeEdges: { e3: fault ? "error" : "active" },
+              packets: [{ edge: "e3", color: fault ? "#dc2626" : "#2563eb" }],
+              calls: 5, lat: 6.4, pill: fault ? "CONFUSED" : "BLOATED", pillTone: fault ? "error" : "warning",
+              text: fault
+                ? "Context bloat + missing DB schema causes the single LLM to guess a destructive restart."
+                : "40k tokens of raw logs cram the context window; reasoning accuracy starts degrading."
+            },
+            {
+              activeNodes: { llm: fault ? "error" : "done", out: fault ? "error" : "warning" },
+              activeEdges: { e4: fault ? "error" : "warning" },
+              packets: [{ edge: "e4", color: fault ? "#dc2626" : "#d97706" }],
+              calls: 6, lat: 8.2, pill: fault ? "OUTAGE" : "RISKY", pillTone: fault ? "error" : "warning",
+              text: fault
+                ? "FAILURE: Unchecked agent runs wrong production command. No guardrail or rollback state!"
+                : "Done in 8.2s, but slow, expensive, and fragile because one prompt owns every concern."
+            }
+          ];
+        }
+      },
+
+      orch: {
+        nodes: [
+          { id: "inc", x: 14, y: 86, w: 102, h: 58, title: "Incident", sub: "500s /pay" },
+          { id: "orch", x: 152, y: 78, w: 144, h: 74, title: "Orchestrator", sub: "Plan · Route · State" },
+          { id: "logs", x: 356, y: 14, w: 132, h: 54, title: "Logs Worker", sub: "Scoped: Kibana" },
+          { id: "db", x: 356, y: 88, w: 132, h: 54, title: "DB Worker", sub: "Scoped: Read SQL" },
+          { id: "git", x: 356, y: 162, w: 132, h: 54, title: "Git Worker", sub: "Scoped: Diffs" },
+          { id: "synth", x: 548, y: 78, w: 156, h: 74, title: "Root Cause Plan", sub: "Merged + Cited" }
+        ],
+        edges: [
+          { id: "e_in", d: "M 116 115 L 149 115" },
+          { id: "e_l", d: "M 296 98 C 324 98, 326 41, 353 41" },
+          { id: "e_d", d: "M 296 115 L 353 115" },
+          { id: "e_g", d: "M 296 132 C 324 132, 326 189, 353 189" },
+          { id: "e_ls", d: "M 488 41 C 518 41, 520 98, 545 98" },
+          { id: "e_ds", d: "M 488 115 L 545 115" },
+          { id: "e_gs", d: "M 488 189 C 518 189, 520 132, 545 132" }
+        ],
+        steps(fault) {
+          return [
+            {
+              activeNodes: { inc: "done", orch: "active" },
+              activeEdges: { e_in: "active" },
+              packets: [{ edge: "e_in", color: "#2563eb" }],
+              calls: 1, lat: 0.5, pill: "PLANNING", pillTone: "primary",
+              text: "Orchestrator classifies the incident and breaks it into 3 independent, scoped subtasks."
+            },
+            {
+              activeNodes: { orch: "done", logs: "active", db: fault ? "error" : "active", git: "active" },
+              activeEdges: { e_l: "active", e_d: fault ? "error" : "active", e_g: "active" },
+              packets: [
+                { edge: "e_l", color: "#2563eb" },
+                { edge: "e_d", color: fault ? "#dc2626" : "#7c3aed" },
+                { edge: "e_g", color: "#0891b2" }
+              ],
+              calls: 4, lat: 1.6, pill: fault ? "ISOLATED ERR" : "PARALLEL", pillTone: fault ? "warning" : "primary",
+              text: fault
+                ? "Workers run in parallel. DB Worker hits a timeout—isolated so Logs & Git keep running!"
+                : "All 3 specialist workers run concurrently with minimal context and least-privilege tools."
+            },
+            {
+              activeNodes: { logs: "done", db: fault ? "warning" : "done", git: "done", synth: "active" },
+              activeEdges: { e_ls: "success", e_ds: fault ? "warning" : "success", e_gs: "success" },
+              packets: [
+                { edge: "e_ls", color: "#16a34a" },
+                { edge: "e_ds", color: fault ? "#d97706" : "#16a34a" },
+                { edge: "e_gs", color: "#16a34a" }
+              ],
+              calls: fault ? 5 : 4, lat: fault ? 2.4 : 2.1, pill: fault ? "RETRY OK" : "SYNTHESIS", pillTone: fault ? "warning" : "primary",
+              text: fault
+                ? "Orchestrator retries DB Worker once (or falls back gracefully) and merges structured summaries."
+                : "Workers return compact JSON summaries—not raw 40k-token dumps—saving cost and latency."
+            },
+            {
+              activeNodes: { orch: "done", logs: "done", db: fault ? "warning" : "done", git: "done", synth: "done" },
+              activeEdges: { e_ls: "success", e_ds: "success", e_gs: "success" },
+              packets: [],
+              calls: fault ? 6 : 5, lat: fault ? 2.9 : 2.6, pill: "RESOLVED", pillTone: "success",
+              text: fault
+                ? "RESILIENT: Fault stayed isolated; Orchestrator pinpointed PR #482 in 2.9s with full audit trail."
+                : "Root cause identified (bad PR #482 migration) in 2.6s—3x faster than the monolith!"
+            }
+          ];
+        }
+      },
+
+      eval: {
+        nodes: [
+          { id: "orch", x: 14, y: 80, w: 132, h: 68, title: "Orchestrator", sub: "Drafts Fix Plan" },
+          { id: "eval", x: 196, y: 80, w: 142, h: 68, title: "Policy Evaluator", sub: "Checks Safety & SLA" },
+          { id: "hitl", x: 390, y: 80, w: 136, h: 68, title: "Human Gate", sub: "Approve Rollback" },
+          { id: "exec", x: 576, y: 80, w: 130, h: 68, title: "Safe Rollback", sub: "Verified + Logged" }
+        ],
+        edges: [
+          { id: "e1", d: "M 146 114 L 193 114" },
+          { id: "e_retry", d: "M 267 80 C 267 26, 80 26, 80 77" },
+          { id: "e2", d: "M 338 114 L 387 114" },
+          { id: "e3", d: "M 526 114 L 573 114" }
+        ],
+        steps(fault) {
+          if (fault) {
+            return [
+              {
+                activeNodes: { orch: "active", eval: "active" },
+                activeEdges: { e1: "active" },
+                packets: [{ edge: "e1", color: "#2563eb" }],
+                calls: 2, lat: 1.1, pill: "DRAFTING", pillTone: "primary",
+                text: "Orchestrator proposes a fix: 'DROP TABLE temp_orders && rollback v482'."
+              },
+              {
+                activeNodes: { orch: "warning", eval: "error" },
+                activeEdges: { e_retry: "error" },
+                packets: [{ edge: "e_retry", color: "#dc2626" }],
+                calls: 3, lat: 1.7, pill: "BLOCKED", pillTone: "error",
+                text: "Policy Evaluator catches destructive SQL ('DROP TABLE') and rejects it back to Orchestrator!"
+              },
+              {
+                activeNodes: { orch: "done", eval: "done", hitl: "active" },
+                activeEdges: { e1: "success", e2: "active" },
+                packets: [{ edge: "e2", color: "#d97706" }],
+                calls: 5, lat: 2.5, pill: "APPROVAL", pillTone: "warning",
+                text: "Revised safe plan (traffic shift + revert PR #482) passes policy and pauses for on-call approval."
+              },
+              {
+                activeNodes: { orch: "done", eval: "done", hitl: "done", exec: "done" },
+                activeEdges: { e2: "success", e3: "success" },
+                packets: [{ edge: "e3", color: "#16a34a" }],
+                calls: 5, lat: 3.0, pill: "SAFE EXEC", pillTone: "success",
+                text: "On-call clicks Approve. Checkpointed workflow resumes and executes safe rollback cleanly."
+              }
+            ];
+          }
+          return [
+            {
+              activeNodes: { orch: "active", eval: "active" },
+              activeEdges: { e1: "active" },
+              packets: [{ edge: "e1", color: "#2563eb" }],
+              calls: 2, lat: 1.0, pill: "CHECKING", pillTone: "primary",
+              text: "Orchestrator sends its proposed remediation plan to an independent Policy Evaluator."
+            },
+            {
+              activeNodes: { orch: "done", eval: "done", hitl: "active" },
+              activeEdges: { e1: "success", e2: "active" },
+              packets: [{ edge: "e2", color: "#d97706" }],
+              calls: 3, lat: 1.6, pill: "HUMAN GATE", pillTone: "warning",
+              text: "Plan passes deterministic + LLM safety checks, then pauses at Human-in-the-Loop for write actions."
+            },
+            {
+              activeNodes: { orch: "done", eval: "done", hitl: "done", exec: "done" },
+              activeEdges: { e2: "success", e3: "success" },
+              packets: [{ edge: "e3", color: "#16a34a" }],
+              calls: 3, lat: 2.1, pill: "EXECUTED", pillTone: "success",
+              text: "Approved! Durable state resumes from checkpoint and rolls back PR #482 with full trace ID."
+            }
+          ];
+        }
+      }
+    };
+
+    let mode = "orch";
+    let fault = false;
+    let stepIdx = -1;
+    let timer = null;
+
+    const edgesLayer = document.getElementById("edges-layer");
+    const packetsLayer = document.getElementById("packets-layer");
+    const nodesLayer = document.getElementById("nodes-layer");
+    const narrationEl = document.getElementById("narration");
+    const pillEl = document.getElementById("status-pill");
+    const mStep = document.getElementById("m-step");
+    const mCalls = document.getElementById("m-calls");
+    const mLat = document.getElementById("m-lat");
+    const btnPlay = document.getElementById("btn-play");
+    const btnFault = document.getElementById("btn-fault");
+
+    function el(tag, attrs = {}) {
+      const node = document.createElementNS(SVG_NS, tag);
+      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+      return node;
+    }
+
+    function toneStroke(state) {
+      if (state === "active") return "#2563eb";
+      if (state === "done" || state === "success") return "#16a34a";
+      if (state === "error") return "#dc2626";
+      if (state === "warning") return "#d97706";
+      return "#cbd5e1";
+    }
+
+    function applyPillTone(tone) {
+      const map = {
+        primary: ["#2563eb", "#ffffff"],
+        success: ["#16a34a", "#ffffff"],
+        warning: ["#fef3c7", "#92400e"],
+        error: ["#dc2626", "#ffffff"],
+        neutral: ["#e2e8f0", "#1e293b"]
+      };
+      const [bg, fg] = map[tone] || map.neutral;
+      pillEl.style.background = bg;
+      pillEl.style.color = fg;
+    }
+
+    function render() {
+      const sc = SCENARIOS[mode];
+      const steps = sc.steps(fault);
+      const current = stepIdx >= 0 ? steps[stepIdx] : null;
+
+      edgesLayer.innerHTML = "";
+      packetsLayer.innerHTML = "";
+      nodesLayer.innerHTML = "";
+
+      for (const edge of sc.edges) {
+        const st = current?.activeEdges?.[edge.id] || "idle";
+        const isRetry = edge.id === "e_retry";
+        const stroke = st === "idle" ? "#64748b" : toneStroke(st);
+        const marker = st === "active" ? "url(#arrow-active)"
+          : st === "error" ? "url(#arrow-error)"
+          : st === "success" ? "url(#arrow-success)"
+          : "url(#arrow-muted)";
+
+        edgesLayer.appendChild(el("path", {
+          d: edge.d,
+          fill: "none",
+          stroke,
+          "stroke-width": st === "idle" ? "1.75" : "2.75",
+          "stroke-opacity": st === "idle" ? (isRetry ? "0.3" : "0.45") : "1",
+          "stroke-dasharray": isRetry ? "5 4" : "none",
+          "marker-end": marker
+        }));
+      }
+
+      if (current?.packets?.length) {
+        for (const pkt of current.packets) {
+          const pathDef = sc.edges.find(e => e.id === pkt.edge);
+          if (!pathDef) continue;
+          const circle = el("circle", {
+            r: "5.5",
+            fill: pkt.color,
+            stroke: "#ffffff",
+            "stroke-width": "1.5"
+          });
+          circle.appendChild(el("animateMotion", {
+            dur: "1.1s",
+            repeatCount: "indefinite",
+            path: pathDef.d
+          }));
+          packetsLayer.appendChild(circle);
+        }
+      }
+
+      for (const n of sc.nodes) {
+        const st = current?.activeNodes?.[n.id] || "idle";
+        const g = el("g");
+        const stroke = toneStroke(st);
+
+        if (st === "active" || st === "error") {
+          g.appendChild(el("rect", {
+            x: n.x - 3, y: n.y - 3, width: n.w + 6, height: n.h + 6, rx: 12,
+            fill: "none", stroke, "stroke-width": "2", class: "node-pulse"
+          }));
+        }
+
+        g.appendChild(el("rect", {
+          x: n.x, y: n.y, width: n.w, height: n.h, rx: 10,
+          fill: "#f8fafc",
+          stroke,
+          "stroke-width": st === "idle" ? "1.5" : "2.25"
+        }));
+
+        g.appendChild(el("rect", {
+          x: n.x + 1, y: n.y + 1, width: n.w - 2, height: 5, rx: 3,
+          fill: st === "idle" ? "#cbd5e1" : stroke
+        }));
+
+        const title = el("text", {
+          x: n.x + n.w / 2,
+          y: n.y + n.h / 2 - 2,
+          "text-anchor": "middle",
+          fill: "#0f172a",
+          "font-size": "13",
+          "font-weight": "600"
+        });
+        title.textContent = n.title;
+        g.appendChild(title);
+
+        const sub = el("text", {
+          x: n.x + n.w / 2,
+          y: n.y + n.h / 2 + 16,
+          "text-anchor": "middle",
+          fill: "#64748b",
+          "font-size": "12"
+        });
+        sub.textContent = n.sub;
+        g.appendChild(sub);
+
+        nodesLayer.appendChild(g);
+      }
+
+      mStep.textContent = `${Math.max(0, stepIdx + 1)}/${steps.length}`;
+      if (!current) {
+        pillEl.textContent = "READY";
+        applyPillTone("neutral");
+        mCalls.textContent = "0";
+        mLat.textContent = "0.0s";
+        narrationEl.innerHTML = fault
+          ? "Failure injection <strong>ON</strong>. Press <strong>Run</strong> to see how this architecture reacts to a failing tool or unsafe command."
+          : "Incident: <strong>Checkout API 500s spiking</strong>. Press <strong>Run</strong> or <strong>Step</strong> to trace the execution.";
+      } else {
+        pillEl.textContent = current.pill;
+        applyPillTone(current.pillTone);
+        mCalls.textContent = String(current.calls);
+        mLat.textContent = `${current.lat.toFixed(1)}s`;
+        narrationEl.textContent = current.text;
+      }
+    }
+
+    function stopPlay() {
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+      }
+      btnPlay.textContent = "▶ Run";
+    }
+
+    function advance() {
+      const steps = SCENARIOS[mode].steps(fault);
+      if (stepIdx < steps.length - 1) {
+        stepIdx++;
+        render();
+      } else {
+        stopPlay();
+      }
+    }
+
+    function startPlay() {
+      const steps = SCENARIOS[mode].steps(fault);
+      if (stepIdx >= steps.length - 1) stepIdx = -1;
+      btnPlay.textContent = "⏸ Pause";
+      advance();
+      timer = setInterval(() => {
+        const s = SCENARIOS[mode].steps(fault);
+        if (stepIdx >= s.length - 1) stopPlay();
+        else advance();
+      }, 1900);
+    }
+
+    function setMode(next) {
+      stopPlay();
+      mode = next;
+      stepIdx = -1;
+      for (const id of ["monolith", "orch", "eval"]) {
+        document.getElementById(`mode-${id}`).classList.toggle("active", id === mode);
+      }
+      render();
+    }
+
+    document.getElementById("mode-monolith").addEventListener("click", () => setMode("monolith"));
+    document.getElementById("mode-orch").addEventListener("click", () => setMode("orch"));
+    document.getElementById("mode-eval").addEventListener("click", () => setMode("eval"));
+
+    btnFault.addEventListener("click", () => {
+      stopPlay();
+      fault = !fault;
+      btnFault.classList.toggle("fail-on", fault);
+      btnFault.classList.toggle("fail-off", !fault);
+      stepIdx = -1;
+      render();
+    });
+
+    btnPlay.addEventListener("click", () => {
+      if (timer) stopPlay();
+      else startPlay();
+    });
+
+    document.getElementById("btn-step").addEventListener("click", () => {
+      stopPlay();
+      const steps = SCENARIOS[mode].steps(fault);
+      stepIdx = stepIdx >= steps.length - 1 ? 0 : stepIdx + 1;
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
