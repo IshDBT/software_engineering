@@ -27,7 +27,7 @@ A personal learning repository and engineering handbook for recording notes, arc
 
 ## Latest Weekly Tech News
 
-- **[2026-12-20 (Week 51)](./weekly-tech-news/2026/2026-12-20.md)** — Kubernetes v1.38, Cloudflare's \$8.6B AI CPU deal, Codex & Claude multi-agent oversight studies, and Linux "Dirty Wrap" (`CVE-2026-145930`). *(Browse all issues in [weekly-tech-news/](./weekly-tech-news/README.md))*
+- **[2026-12-28 (Week 53)](./weekly-tech-news/2026/2026-12-28.md)** — Claude Opus & Sonnet 5.6, METR's agent control audit, W3C validator breach, 552 Linux CVEs, and Rust 1.101.0. *(Browse all issues in [weekly-tech-news/](./weekly-tech-news/README.md))*
 
 ---
 

@@ -22,6 +22,7 @@
 
 - **Weekly Tech News**
   - [All Issues](/weekly-tech-news/README.md)
+  - [2026-12-28 (Week 53)](/weekly-tech-news/2026/2026-12-28.md)
   - [2026-12-20 (Week 51)](/weekly-tech-news/2026/2026-12-20.md)
 
 - **Resources & Templates**
