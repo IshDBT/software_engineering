@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agentic Time &amp; Cost Estimation Simulator</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --card: #f8fafc;
+      --card-inner: #ffffff;
+      --border: #e2e8f0;
+      --fg: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-fg: #ffffff;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+      --chart-1: #2563eb;
+      --chart-2: #0ea5e9;
+      --chart-3: #f59e0b;
+      --chart-4: #7c3aed;
+      --chart-5: #dc2626;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 12px 14px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      color: var(--fg);
+      background: var(--bg);
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .control-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    label.ctrl {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    select {
+      font: inherit;
+      font-size: 12px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card-inner);
+      color: var(--fg);
+      cursor: pointer;
+    }
+    .seg-group {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .seg-group button {
+      font: inherit;
+      font-size: 12px;
+      padding: 4px 10px;
+      border: none;
+      background: var(--card-inner);
+      color: var(--muted);
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .seg-group button + button {
+      border-left: 1px solid var(--border);
+    }
+    .seg-group button.active {
+      background: var(--primary);
+      color: var(--primary-fg);
+      font-weight: 600;
+    }
+    input[type="range"] {
+      width: 84px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .bars {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .bar-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .bar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+    }
+    .bar-title {
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--primary);
+      animation: pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 1; }
+    }
+    .bar-track {
+      width: 100%;
+      height: 30px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      display: flex;
+      overflow: hidden;
+    }
+    .bar-seg {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transition: width 300ms cubic-bezier(0.22, 1, 0.36, 1);
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .kpi-label {
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .kpi-val {
+      font-size: 14px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+    .takeaway {
+      margin-top: 10px;
+      padding: 6px 10px;
+      border-left: 3px solid var(--primary);
+      background: var(--card);
+      border-radius: 0 6px 6px 0;
+      font-size: 12px;
+      color: var(--fg);
+      line-height: 1.45;
+    }
+    @media (max-width: 520px) {
+      .kpis { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div class="control-group">
+      <label class="ctrl">
+        Task
+        <select id="taskType">
+          <option value="greenfield">Greenfield Feature / UI</option>
+          <option value="brownfield">Legacy Brownfield Change</option>
+          <option value="tests">Unit Tests &amp; Boilerplate</option>
+          <option value="distributed">Cross-Service Architecture Fix</option>
+        </select>
+      </label>
+
+      <div class="seg-group" role="group" aria-label="Test Harness Strength">
+        <button id="btnWeak" type="button">Weak Tests</button>
+        <button id="btnStrong" type="button" class="active">Strong Tests</button>
+      </div>
+    </div>
+
+    <label class="ctrl">
+      Retry Loops
+      <input id="retries" type="range" min="1" max="5" step="1" value="2" />
+      <span id="retriesVal" class="mono" style="color: var(--fg); min-width: 22px;">2x</span>
+    </label>
+  </div>
+
+  <div class="bars">
+    <div class="bar-row">
+      <div class="bar-header">
+        <span class="bar-title">Traditional Human SDLC</span>
+        <span id="tradSummary" class="mono" style="color: var(--muted);"></span>
+      </div>
+      <div class="bar-track" id="tradBar"></div>
+    </div>
+
+    <div class="bar-row">
+      <div class="bar-header">
+        <span class="bar-title">Agentic SDLC <span class="pulse-dot"></span></span>
+        <span id="agentSummary" class="mono" style="color: var(--fg);"></span>
+      </div>
+      <div class="bar-track" id="agentBar"></div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <span class="legend-item"><span class="swatch" style="background: var(--chart-1);"></span>Spec &amp; Context</span>
+    <span class="legend-item"><span class="swatch" style="background: var(--chart-2);"></span>Coding / Typing</span>
+    <span class="legend-item"><span class="swatch" style="background: var(--chart-3);"></span>Prompt &amp; Wait</span>
+    <span class="legend-item"><span class="swatch" style="background: var(--chart-4);"></span>Verify &amp; Review</span>
+    <span class="legend-item"><span class="swatch" style="background: var(--chart-5);"></span>Rework / Debug</span>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi">
+      <div class="kpi-label">Net Time Delta</div>
+      <div id="kpiTime" class="kpi-val mono"></div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Est. Total Cost ($100/hr base)</div>
+      <div id="kpiCost" class="kpi-val mono"></div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Token / Sandbox Spend</div>
+      <div id="kpiTokens" class="kpi-val mono"></div>
+    </div>
+  </div>
+
+  <div id="takeaway" class="takeaway"></div>
+
+  <script>
+    // Hours per phase: [spec, coding, wait, review, rework]
+    const RATE_PER_HR = 100;
+    const MODELS = {
+      greenfield: {
+        trad: [1.5, 6.0, 0.0, 1.5, 1.0],
+        agentBase: [2.0, 0.5, 0.7, 1.6, 0.6],
+        tokensPerTry: 6.5,
+        label: 'Clear contracts let agents crush typing time — spec clarity drives the outcome.'
+      },
+      brownfield: {
+        trad: [2.0, 4.0, 0.0, 2.0, 2.0],
+        agentBase: [2.6, 0.6, 1.2, 3.0, 1.9],
+        tokensPerTry: 14.0,
+        label: 'Unfamiliar legacy invariants push effort from coding into context-building and review (METR slowdown zone).'
+      },
+      tests: {
+        trad: [0.5, 4.5, 0.0, 0.8, 0.4],
+        agentBase: [0.8, 0.3, 0.5, 1.0, 0.3],
+        tokensPerTry: 4.5,
+        label: 'Deterministic test suites give the biggest ROI — fast feedback keeps retry loops cheap.'
+      },
+      distributed: {
+        trad: [3.0, 3.0, 0.0, 2.5, 2.0],
+        agentBase: [3.5, 0.5, 1.3, 3.4, 2.2],
+        tokensPerTry: 19.0,
+        label: 'Cross-service state and security boundaries remain human-bottlenecked regardless of code-gen speed.'
+      }
+    };
+
+    const COLORS = ['#2563eb', '#0ea5e9', '#f59e0b', '#7c3aed', '#dc2626'];
+    const TEXT_COLORS = ['#ffffff', '#082f49', '#451a03', '#ffffff', '#ffffff'];
+    const NAMES = ['Spec & Context', 'Coding', 'Prompt & Wait', 'Verify & Review', 'Rework'];
+
+    let harness = 'strong';
+    const elTask = document.getElementById('taskType');
+    const elRetries = document.getElementById('retries');
+    const elRetriesVal = document.getElementById('retriesVal');
+    const btnWeak = document.getElementById('btnWeak');
+    const btnStrong = document.getElementById('btnStrong');
+
+    function setHarness(val) {
+      harness = val;
+      btnStrong.classList.toggle('active', val === 'strong');
+      btnWeak.classList.toggle('active', val === 'weak');
+      render();
+    }
+
+    function renderBar(container, vals, maxTotal) {
+      container.innerHTML = '';
+      vals.forEach((v, i) => {
+        if (v <= 0.01) return;
+        const pct = (v / maxTotal) * 100;
+        const div = document.createElement('div');
+        div.className = 'bar-seg mono';
+        div.style.width = pct.toFixed(2) + '%';
+        div.style.background = COLORS[i];
+        div.style.color = TEXT_COLORS[i];
+        div.title = `${NAMES[i]}: ${v.toFixed(1)}h`;
+        if (pct >= 10) {
+          div.textContent = v.toFixed(1) + 'h';
+        }
+        container.appendChild(div);
+      });
+    }
+
+    function render() {
+      const m = MODELS[elTask.value];
+      const tries = parseInt(elRetries.value, 10);
+      elRetriesVal.textContent = tries + 'x';
+
+      const weakMult = harness === 'weak' ? 1.45 : 1.0;
+      const trad = m.trad.slice();
+
+      const agent = [
+        m.agentBase[0],
+        m.agentBase[1],
+        m.agentBase[2] * (0.6 + 0.4 * tries),
+        m.agentBase[3] * (harness === 'weak' ? 1.35 : 0.95),
+        m.agentBase[4] * (0.45 + 0.55 * tries) * weakMult
+      ];
+
+      const tradTotal = trad.reduce((a, b) => a + b, 0);
+      const agentTotal = agent.reduce((a, b) => a + b, 0);
+      const maxTotal = Math.max(tradTotal, agentTotal, 1);
+
+      const tradCost = tradTotal * RATE_PER_HR;
+      const tokenCost = m.tokensPerTry * tries * (harness === 'weak' ? 1.3 : 1.0);
+      const agentCost = agentTotal * RATE_PER_HR + tokenCost;
+
+      renderBar(document.getElementById('tradBar'), trad, maxTotal);
+      renderBar(document.getElementById('agentBar'), agent, maxTotal);
+
+      document.getElementById('tradSummary').textContent = `${tradTotal.toFixed(1)}h · $${tradCost.toFixed(0)}`;
+      document.getElementById('agentSummary').textContent = `${agentTotal.toFixed(1)}h · $${agentCost.toFixed(0)}`;
+
+      const deltaPct = ((agentTotal - tradTotal) / tradTotal) * 100;
+      const kpiTime = document.getElementById('kpiTime');
+      if (deltaPct <= 0) {
+        kpiTime.textContent = `${deltaPct.toFixed(0)}% faster`;
+        kpiTime.style.color = 'var(--success)';
+      } else {
+        kpiTime.textContent = `+${deltaPct.toFixed(0)}% slower`;
+        kpiTime.style.color = 'var(--error)';
+      }
+
+      document.getElementById('kpiCost').textContent = `$${agentCost.toFixed(0)} vs $${tradCost.toFixed(0)}`;
+      const tokShare = (tokenCost / agentCost) * 100;
+      document.getElementById('kpiTokens').textContent = `$${tokenCost.toFixed(0)} (${tokShare.toFixed(1)}%)`;
+
+      const harnessNote = harness === 'weak'
+        ? ' With weak tests, AI amplifies rework and verification cost.'
+        : ' Strong automated tests catch agent mistakes before human review.';
+      document.getElementById('takeaway').textContent = m.label + harnessNote;
+    }
+
+    elTask.addEventListener('change', render);
+    elRetries.addEventListener('input', render);
+    btnWeak.addEventListener('click', () => setHarness('weak'));
+    btnStrong.addEventListener('click', () => setHarness('strong'));
+    render();
+  </script>
+</body>
+</html>

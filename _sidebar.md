@@ -9,6 +9,7 @@
 
 - **AI & Agentic Development**
   - [Overview](/ai-and-agentic-dev/README.md)
+  - [Time & Cost Estimation](/ai-and-agentic-dev/agentic-time-cost-estimation.md)
   - [Agentic Orchestration](/ai-and-agentic-dev/agentic-orchestration.md)
   - [Multi-Agent Architectures](/ai-and-agentic-dev/multi-agent-architectures.md)
   - [Agentic Software Factory](/ai-and-agentic-dev/agentic-software-factory.md)

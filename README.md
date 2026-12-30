@@ -25,6 +25,7 @@ A personal learning repository and engineering handbook for recording notes, arc
 
 | Date | Article | Section |
 | :--- | :--- | :--- |
+| `2026-12-30` | **[Time & Cost Estimation for Agentic Development](./ai-and-agentic-dev/agentic-time-cost-estimation.md)** | AI & Agentic Development |
 | `2026-12-30` | **[Product Metrics: DAU/MAU, Retention & Conversion Funnels](./software-engineering/product-metrics-dau-mau-retention-funnels.md)** | Software Engineering |
 | `2026-12-28` | **[Weekly Tech News — 2026-12-28 (Week 53)](./weekly-tech-news/2026/2026-12-28.md)** | Weekly Tech News |
 | `2026-12-27` | **[Agentic Orchestration: How It Works, Patterns, Myths, Tools & Production Playbook](./ai-and-agentic-dev/agentic-orchestration.md)** | AI & Agentic Development |
