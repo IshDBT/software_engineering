@@ -21,6 +21,18 @@ A personal learning repository and engineering handbook for recording notes, arc
 
 ---
 
+## Recently Posted Articles
+
+| Date | Article | Section |
+| :--- | :--- | :--- |
+| `2026-12-30` | **[Product Metrics: DAU/MAU, Retention & Conversion Funnels](./software-engineering/product-metrics-dau-mau-retention-funnels.md)** | Software Engineering |
+| `2026-12-28` | **[Weekly Tech News — 2026-12-28 (Week 53)](./weekly-tech-news/2026/2026-12-28.md)** | Weekly Tech News |
+| `2026-12-27` | **[Agentic Orchestration: How It Works, Patterns, Myths, Tools & Production Playbook](./ai-and-agentic-dev/agentic-orchestration.md)** | AI & Agentic Development |
+| `2026-12-22` | **[Multi-Agent Architectures: Topologies, Internals, State Sharing & Production Do's and Don'ts](./ai-and-agentic-dev/multi-agent-architectures.md)** | AI & Agentic Development |
+| `2026-12-22` | **[DDD, API-First, BDD & TDD: Layered Architecture Guide](./software-engineering/ddd-api-first-bdd-tdd.md)** | Software Engineering |
+
+---
+
 ## Featured Notes & Playbooks
 
 - **[Building an Agentic Software Factory: End-to-End Spec-to-Production Delivery](./ai-and-agentic-dev/agentic-software-factory.md)** — Multi-agent spec-driven development with approval gates, separation of duties, a 3-attempt circuit breaker, automated STRIDE security reviews, trunk-based CI/CD, and DORA metrics.

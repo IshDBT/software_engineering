@@ -3,6 +3,7 @@
 
 - **Software Engineering**
   - [Overview](/software-engineering/README.md)
+  - [Product Metrics: DAU/MAU, Retention & Funnels](/software-engineering/product-metrics-dau-mau-retention-funnels.md)
   - [DDD, API-First, BDD & TDD](/software-engineering/ddd-api-first-bdd-tdd.md)
   - [Domain DORA Metrics & Matrix](/software-engineering/dora-metrics-matrix.md)
 
