@@ -6,6 +6,7 @@
   <title>Software Engineering Learning Hub</title>
   <meta name="description" content="Personal learning hub for systems engineering, AI & agentic development, software architecture, and weekly tech news." />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/docsify@4/lib/themes/vue.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
   <style>
     :root {
       --theme-color: #2563eb;
@@ -44,6 +45,15 @@
     .mermaid-diagram {
       text-align: center;
       margin: 20px 0;
+      overflow-x: auto;
+    }
+    .math-display {
+      text-align: center;
+      margin: 18px 0;
+      padding: 14px 16px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
       overflow-x: auto;
     }
     .markdown-section a[target="_blank"]::after {
@@ -364,7 +374,29 @@
           });
         },
 
-        // 2. Guarantee ALL external links open in a new tab & render Mermaid diagrams
+        // 2. Render LaTeX math ($$...$$ display blocks) before markdown parsing
+        function katexPlugin(hook) {
+          hook.beforeEach(function (content) {
+            if (!window.katex) return content;
+            const parts = content.split(/(```[\s\S]*?```)/g);
+            return parts.map(function (part, idx) {
+              if (idx % 2 === 1) return part; // leave fenced code blocks untouched
+              return part.replace(/\$\$([\s\S]*?)\$\$/g, function (_, expr) {
+                try {
+                  return '\n\n<div class="math-display">' + window.katex.renderToString(expr.trim(), {
+                    displayMode: true,
+                    throwOnError: false
+                  }) + '</div>\n\n';
+                } catch (err) {
+                  console.error('KaTeX render error:', err);
+                  return '<pre><code>' + expr.replace(/</g, '&lt;') + '</code></pre>';
+                }
+              });
+            }).join('');
+          });
+        },
+
+        // 3. Guarantee ALL external links open in a new tab & render Mermaid diagrams
         function externalLinksAndMermaidPlugin(hook) {
           hook.doneEach(function () {
             // Force external links to open in a new browser tab
@@ -407,6 +439,9 @@
       ]
     };
   </script>
+
+  <!-- KaTeX for math formulas (loaded before Docsify so initial render works) -->
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 
   <!-- Docsify core & plugins -->
   <script src="https://cdn.jsdelivr.net/npm/docsify@4/lib/docsify.min.js"></script>
