@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Token &amp; Agent Cost Formula Calculator</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --card: #f8fafc;
+      --card-inner: #ffffff;
+      --border: #e2e8f0;
+      --fg: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-fg: #ffffff;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+      --chart-1: #2563eb;
+      --chart-2: #0ea5e9;
+      --chart-3: #f59e0b;
+      --chart-4: #7c3aed;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 12px 14px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      color: var(--fg);
+      background: var(--bg);
+    }
+    .grid-top {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .grid-sub {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      padding: 10px 0;
+    }
+    label.ctrl {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+      color: var(--muted);
+      min-width: 0;
+    }
+    label.inline-ctrl {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      min-width: 0;
+    }
+    .ctrl-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    select {
+      font: inherit;
+      font-size: 12px;
+      padding: 4px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card-inner);
+      color: var(--fg);
+      cursor: pointer;
+      width: 100%;
+    }
+    input[type="range"] {
+      accent-color: var(--primary);
+      cursor: pointer;
+      width: 100%;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .val-fg { color: var(--fg); font-weight: 600; }
+    .bars {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .bar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      margin-bottom: 3px;
+    }
+    .bar-track {
+      width: 100%;
+      height: 28px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      display: flex;
+      overflow: hidden;
+    }
+    .bar-seg {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1);
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .swatch {
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+    }
+    .kpi-label { font-size: 11px; color: var(--muted); }
+    .kpi-val { font-size: 14px; font-weight: 700; margin-top: 2px; }
+    .formula-box {
+      margin-top: 8px;
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      border-radius: 6px;
+      font-size: 12px;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+    @media (max-width: 600px) {
+      .grid-top { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-sub { grid-template-columns: 1fr; }
+      .kpis { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="grid-top">
+    <label class="ctrl">
+      <span>Model Tier</span>
+      <select id="modelTier">
+        <option value="fast">Fast ($1 / $5 / M)</option>
+        <option value="balanced" selected>Balanced ($3 / $15 / M)</option>
+        <option value="frontier">Frontier ($15 / $75 / M)</option>
+        <option value="router">Router 75/25 ($2.6 / $13)</option>
+      </select>
+    </label>
+
+    <label class="ctrl">
+      <span class="ctrl-head"><span>Tasks</span><span id="vTasks" class="mono val-fg">15</span></span>
+      <input id="tasks" type="range" min="1" max="50" step="1" value="15" />
+    </label>
+
+    <label class="ctrl">
+      <span class="ctrl-head"><span>Input / Try</span><span id="vInput" class="mono val-fg">50k</span></span>
+      <input id="inputK" type="range" min="10" max="200" step="10" value="50" />
+    </label>
+
+    <label class="ctrl">
+      <span class="ctrl-head"><span>Cache Hit</span><span id="vCache" class="mono val-fg">60%</span></span>
+      <input id="cachePct" type="range" min="0" max="90" step="5" value="60" />
+    </label>
+  </div>
+
+  <div class="grid-sub">
+    <label class="inline-ctrl">
+      <span style="white-space: nowrap;">Retries <code style="color: var(--fg);">k</code></span>
+      <input id="retries" type="range" min="1" max="5" step="0.5" value="2" />
+      <span id="vRetries" class="mono val-fg" style="min-width: 30px; text-align: right;">2.0x</span>
+    </label>
+
+    <label class="inline-ctrl">
+      <span style="white-space: nowrap;">Human hrs/task</span>
+      <input id="humanHrs" type="range" min="0.5" max="8" step="0.5" value="2.5" />
+      <span id="vHuman" class="mono val-fg" style="min-width: 32px; text-align: right;">2.5h</span>
+    </label>
+
+    <label class="inline-ctrl">
+      <span style="white-space: nowrap;">Out tokens</span>
+      <input id="outK" type="range" min="2" max="25" step="1" value="6" />
+      <span id="vOut" class="mono val-fg" style="min-width: 26px; text-align: right;">6k</span>
+    </label>
+  </div>
+
+  <div class="bars">
+    <div>
+      <div class="bar-header">
+        <strong>P50 Quote (Expected Run)</strong>
+        <span id="p50Label" class="mono"></span>
+      </div>
+      <div id="p50Bar" class="bar-track"></div>
+    </div>
+
+    <div>
+      <div class="bar-header">
+        <strong>P90 Quote (Risk-Adjusted · 1.8× retries, +35% review)</strong>
+        <span id="p90Label" class="mono"></span>
+      </div>
+      <div id="p90Bar" class="bar-track"></div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <span class="legend-item"><span class="swatch" style="background: var(--chart-1);"></span>Human Labor ($100/hr)</span>
+    <span class="legend-item"><span class="swatch" style="background: var(--chart-2);"></span>Output Tokens</span>
+    <span class="legend-item"><span class="swatch" style="background: var(--chart-3);"></span>Uncached Input</span>
+    <span class="legend-item"><span class="swatch" style="background: var(--chart-4);"></span>Cached + Sandbox</span>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi">
+      <div class="kpi-label">Token + Sandbox (P50)</div>
+      <div id="kpiAgent" class="kpi-val mono"></div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Cost per Task (P50 / P90)</div>
+      <div id="kpiUnit" class="kpi-val mono"></div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Cache Savings (P90)</div>
+      <div id="kpiSave" class="kpi-val mono" style="color: var(--success);"></div>
+    </div>
+  </div>
+
+  <div id="formulaLine" class="formula-box mono"></div>
+
+  <script>
+    const RATE_HR = 100;
+    const SANDBOX_PER_TRY = 0.08;
+    const TIERS = {
+      fast:     { inP: 1.0,  cacheP: 0.10, outP: 5.0 },
+      balanced: { inP: 3.0,  cacheP: 0.30, outP: 15.0 },
+      frontier: { inP: 15.0, cacheP: 1.50, outP: 75.0 },
+      router:   { inP: 2.6,  cacheP: 0.26, outP: 13.0 }
+    };
+    const COLORS = ['#2563eb', '#0ea5e9', '#f59e0b', '#7c3aed'];
+    const TEXT_COLORS = ['#ffffff', '#082f49', '#451a03', '#ffffff'];
+    const NAMES = ['Human Labor', 'Output Tokens', 'Uncached Input', 'Cached Input + Sandbox'];
+
+    function calc(tier, tasks, inK, cacheFrac, outK, k, humanHrs) {
+      const inM = inK / 1000;
+      const outM = outK / 1000;
+      const calls = tasks * k;
+      const uncachedIn = calls * inM * (1 - cacheFrac) * tier.inP;
+      const cachedIn = calls * inM * cacheFrac * tier.cacheP;
+      const outCost = calls * outM * tier.outP;
+      const sandbox = calls * SANDBOX_PER_TRY;
+      const human = tasks * humanHrs * RATE_HR;
+      const noCacheIn = calls * inM * tier.inP;
+      return {
+        human,
+        outCost,
+        uncachedIn,
+        cachedPlusSandbox: cachedIn + sandbox,
+        agentOnly: uncachedIn + cachedIn + outCost + sandbox,
+        total: human + uncachedIn + cachedIn + outCost + sandbox,
+        cacheSaved: noCacheIn - (uncachedIn + cachedIn)
+      };
+    }
+
+    function drawBar(el, d, maxVal) {
+      el.innerHTML = '';
+      [d.human, d.outCost, d.uncachedIn, d.cachedPlusSandbox].forEach((v, i) => {
+        const pct = (v / maxVal) * 100;
+        if (pct < 0.4) return;
+        const div = document.createElement('div');
+        div.className = 'bar-seg mono';
+        div.style.width = pct.toFixed(2) + '%';
+        div.style.background = COLORS[i];
+        div.style.color = TEXT_COLORS[i];
+        div.title = `${NAMES[i]}: $${v.toFixed(2)}`;
+        if (pct >= 13) div.textContent = '$' + Math.round(v).toLocaleString();
+        el.appendChild(div);
+      });
+    }
+
+    function render() {
+      const tier = TIERS[document.getElementById('modelTier').value];
+      const tasks = +document.getElementById('tasks').value;
+      const inK = +document.getElementById('inputK').value;
+      const cachePct = +document.getElementById('cachePct').value;
+      const k = +document.getElementById('retries').value;
+      const humanHrs = +document.getElementById('humanHrs').value;
+      const outK = +document.getElementById('outK').value;
+
+      document.getElementById('vTasks').textContent = tasks;
+      document.getElementById('vInput').textContent = inK + 'k';
+      document.getElementById('vCache').textContent = cachePct + '%';
+      document.getElementById('vRetries').textContent = k.toFixed(1) + 'x';
+      document.getElementById('vHuman').textContent = humanHrs.toFixed(1) + 'h';
+      document.getElementById('vOut').textContent = outK + 'k';
+
+      const cacheFrac = cachePct / 100;
+      const p50 = calc(tier, tasks, inK, cacheFrac, outK, k, humanHrs);
+      const p90 = calc(tier, tasks, inK * 1.25, Math.max(0, cacheFrac - 0.1), outK * 1.2, k * 1.8, humanHrs * 1.35);
+      const maxVal = Math.max(p90.total, 1);
+
+      drawBar(document.getElementById('p50Bar'), p50, maxVal);
+      drawBar(document.getElementById('p90Bar'), p90, maxVal);
+
+      document.getElementById('p50Label').textContent = `$${Math.round(p50.total).toLocaleString()} (${((p50.agentOnly / p50.total) * 100).toFixed(1)}% compute)`;
+      document.getElementById('p90Label').textContent = `$${Math.round(p90.total).toLocaleString()} (${((p90.agentOnly / p90.total) * 100).toFixed(1)}% compute)`;
+      document.getElementById('kpiAgent').textContent = `$${Math.round(p50.agentOnly).toLocaleString()}`;
+      document.getElementById('kpiUnit').textContent = `$${Math.round(p50.total / tasks)} / $${Math.round(p90.total / tasks)}`;
+      document.getElementById('kpiSave').textContent = `$${Math.round(p90.cacheSaved).toLocaleString()}`;
+      document.getElementById('formulaLine').textContent =
+        `P50 = ${tasks} × (${humanHrs}h×$100 + ${k.toFixed(1)}×[$${((p50.uncachedIn + p50.cachedPlusSandbox + p50.outCost) / (tasks * k)).toFixed(2)}/try]) = $${Math.round(p50.total).toLocaleString()}`;
+    }
+
+    ['modelTier', 'tasks', 'inputK', 'cachePct', 'retries', 'humanHrs', 'outK'].forEach(id => {
+      document.getElementById(id).addEventListener('input', render);
+      document.getElementById(id).addEventListener('change', render);
+    });
+    render();
+  </script>
+</body>
+</html>
